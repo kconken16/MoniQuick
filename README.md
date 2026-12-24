@@ -38,6 +38,13 @@ No se instala:
 </tr>
 </table>
 
+## Dos temas
+<img src="docs/tema-oled.png" alt="Tema Negro OLED con la mascota de Moni Quick" width="100%">
+
+<img src="docs/tema-cristal.png" alt="Tema Cristal, transparente, con el fondo desenfocado" width="100%">
+
+Los dos aceptan el color que quieras, y en Cristal también eliges la transparencia.
+
 ## Un modo para cada momento
 <img src="docs/modos.png" alt="Día 200 nits, Trabajo 120 nits, Noche 50 nits" width="100%">
 

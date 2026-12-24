@@ -44,6 +44,16 @@ h2{{font:800 68px/1 F;letter-spacing:-.04em}}b{{font:800 30px/1 F;display:block;
 .d{{background:#ffe08a;color:#3a2500}}.d b{{color:#a34b00}}.t{{background:#ffc9bb;color:#2b0f13}}.t b{{color:#c21f29}}.n{{background:#2a1230;color:#ffe9e0}}.n b{{color:#ffab6b}}
 </style>{modo("d", "feliz", "Día", 200, "Brillante y con el color neutro.")}{modo("t", "foco", "Trabajo", 120, "Cómodo para pasar horas leyendo.")}{modo("n", "sueno", "Noche", 50, "Tenue y cálido, menos luz azul.")}'''
 
+TEMA = CSS + """body{width:1600px;height:800px}.w{position:absolute;width:1010px;height:753px;border-radius:20px;overflow:hidden}.w img{width:100%;display:block}
+.m{position:absolute}.m svg,.q svg{display:block;width:100%}.q{position:absolute;width:84px}.t{position:absolute;width:420px}h2{font:800 104px/.9 F;letter-spacing:-.05em}p{font:400 31px/1.35 F;margin-top:26px}"""
+oled = f"""<!doctype html><meta charset="utf-8"><title>Negro OLED</title><style>{TEMA}
+body{{background:#000;color:#fff}}.w{{left:76px;top:290px;border:1.5px solid #33363e}}.m{{left:640px;top:14px;width:330px}}.t{{left:1146px;top:290px}}h2 i{{font-style:normal;color:#ff3b2f}}p{{color:#c3c7cf}}
+</style><div class="m">{mascota("feliz", True)}</div><div class="w"><img src="ventana-oled.png"></div><div class="q" style="left:652px;top:258px;width:72px">{PATA}</div><div class="q" style="left:884px;top:258px;width:72px">{PATA}</div><div class="t"><h2>Negro<br><i>OLED</i></h2><p>Fondo negro puro, para pantallas OLED y cuartos oscuros.</p></div>"""
+cristal = f"""<!doctype html><meta charset="utf-8"><title>Cristal</title><style>{TEMA}
+body{{background:linear-gradient(115deg,#ff7a45 0%,#ff4f6d 34%,#a03bd6 68%,#3157e8 100%);color:#fff}}
+.o{{position:absolute;border-radius:50%}}.w{{left:514px;top:70px;border:1.5px solid #ffffff4d;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 34px 80px -20px #1a0730b0}}.m{{left:300px;top:292px;width:520px;transform:rotate(-6deg)}}.t{{left:70px;top:84px;width:400px}}p{{font-weight:600}}
+</style><div class="o" style="left:1080px;top:-120px;width:420px;height:420px;background:#ffd15c"></div><div class="o" style="left:1220px;top:430px;width:560px;height:560px;background:#24c8e8"></div><div class="o" style="left:760px;top:-160px;width:300px;height:300px;background:#ff2f6e"></div>
+<div class="m">{mascota("feliz")}</div><div class="w"><img src="ventana-cristal.png"></div><div class="t"><h2>Cristal</h2><p>Transparente, con tu fondo desenfocado detrás. Tú eliges cuánto se ve.</p></div>"""
 ICO = {"win": '<path d="M9 9h5v5H9zM15 9h5v5h-5zM9 15h5v5H9zM15 15h5v5h-5z" fill="#fff"/>', "tag": '<path d="M9 9h6l6 6-6 6-6-6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.2" fill="#fff"/>',
        "peso": '<path d="M14.500 8v9m-4-3.500 4 4 4-4M9 21h11" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>', "cod": '<path d="M12 10l-4 4.500 4 4.500M17 10l4 4.500-4 4.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
        "red": '<path d="M9 15a5.500 5.500 0 0 1 11 0M11.500 18a3 3 0 0 1 6 0M8 9l13 12" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>'}
@@ -55,7 +65,7 @@ if __name__ == "__main__":
     open(f"{DOC}/logo.svg", "w").write(mascota("feliz"))
     for a in (("b-version", "tag", "versión", "2.2.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 y 11"), ("b-peso", "peso", "un .exe", "0.7 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "no usa")): insignia(*a)
     open(f"{DOC}/kofi.svg", "w").write('<svg xmlns="http://www.w3.org/2000/svg" width="236" height="48" role="img" aria-label="Invítame un café en Ko-fi"><rect width="236" height="48" rx="14" fill="#e0262f"/><g transform="translate(18 12)"><path d="M1 4h19v11a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6z" fill="#fff"/><path d="M20 7h2.500a4 4 0 0 1 0 8H20" fill="none" stroke="#fff" stroke-width="2.600"/><path d="M10.500 17l-4.200-4.200a2.500 2.500 0 0 1 4.200-2.600 2.500 2.500 0 0 1 4.200 2.600z" fill="#e0262f"/></g><text x="56" y="30" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">Invítame un café</text></svg>')
-    for nom, html, w, h in (("banner", banner, 1600, 820), ("modos", modos, 1600, 630)):
+    for nom, html, w, h in (("banner", banner, 1600, 820), ("modos", modos, 1600, 630), ("tema-oled", oled, 1600, 800), ("tema-cristal", cristal, 1600, 800)):
         open(f"{D}/{nom}.html", "w").write(html)
         subprocess.run(["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", "--virtual-time-budget=3000", f"--window-size={w},{h + 150}", f"--screenshot=/tmp/{nom}.png", f"file://{D}/{nom}.html"], capture_output=True, check=True)
-        subprocess.run(["convert", f"/tmp/{nom}.png", "-crop", f"{w}x{h}+0+0", "+repage", f"{DOC}/{nom}.png"], check=True)
+        subprocess.run(["convert", f"/tmp/{nom}.png", "-strip", "-crop", f"{w}x{h}+0+0", "+repage", f"{DOC}/{nom}.png"], check=True)
