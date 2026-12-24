@@ -65,8 +65,13 @@ inline std::vector<Feat> features(const std::wstring& id, const Caps& caps, bool
     slider(0x62, TR(L"Volumen"), S_SYS, ex240);          // el EX240 no lo declara, pero responde y tiene altavoces
     if (ex240) { if (!used.count(0x8D)) { used.insert(0x8D); out.push_back({0x8D, TR(L"Silencio"), S_SYS, true, {{1,TR(L"Sí")},{2,TR(L"No")}}}); } }
     else list(0x8D, TR(L"Silencio"), S_SYS, {{1,TR(L"Sí")},{2,TR(L"No")}});
+    const bool asusC = asus && vals(0x60) == std::set<int>{0x0F,0x11,0x13};      // XG249CM: un DisplayPort, un HDMI y un USB-C
     if (sam) list(0x60, TR(L"Entrada"), S_SYS, {{1,L"VGA"},{5,L"HDMI 1"},{6,L"HDMI 2"},{0x0F,L"DisplayPort"}}, TR(L"Entrada "));
-    else list(0x60, TR(L"Entrada"), S_SYS, {{1,L"VGA 1"},{3,L"DVI 1"},{0x0F,L"DisplayPort 1"},{0x10,L"DisplayPort 2"},{0x11,L"HDMI 1"},{0x12,L"HDMI 2"},{0x13,L"DisplayPort 3 / USB-C"},{0x1A,L"USB-C"},{0x1B,L"USB-C"}}, TR(L"Entrada "));
+    else list(0x60, TR(L"Entrada"), S_SYS, {{1,L"VGA 1"},{3,L"DVI 1"},{0x0F,L"DisplayPort 1"},{0x10,L"DisplayPort 2"},{0x11,L"HDMI 1"},{0x12,L"HDMI 2"},{0x13,asusC ? L"USB-C" : L"DisplayPort 3 / USB-C"},{0x1A,L"USB-C"},{0x1B,L"USB-C"}}, TR(L"Entrada "));
+    if (!out.empty() && out.back().code == 0x60) {      // sin numero cuando solo hay un puerto de ese tipo
+        auto base = [](const std::wstring& s) { size_t n = s.size(); return n > 2 && s[n - 2] == L' ' && iswdigit(s[n - 1]) ? s.substr(0, n - 2) : s; }; const std::wstring unk = base(std::wstring(TR(L"Entrada ")) + L"1"); auto all = out.back().vals;
+        for (auto& p : out.back().vals) { auto b = base(p.second); if (b != unk && std::count_if(all.begin(), all.end(), [&](auto& q) { return base(q.second) == b; }) == 1) p.second = b; }
+    }
     if (rog) {
         list(0xEA, TR(L"Luz de encendido"), S_SYS, onoff); list(0xE9, TR(L"Bloquear botones"), S_SYS, onoff);
     }

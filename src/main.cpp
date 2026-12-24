@@ -411,12 +411,30 @@ static void miniMap(int x, int y, int w, int h, const MonP& me) {     // disposi
 }
 static void renameFeat(const MonP& m, const Feat& f, RECT r) { wstring key = featKey(m, f.code), def = f.label; ask(r, featName(m, f), [=](const wstring& s) { if (s == def) idel(L"Nombres", key.c_str()); else iset(L"Nombres", key, s); }); }
 static void featMenu(const MonP& m, const Feat& f, RECT r) { int k = menu({{0, TR(L"Renombrar")}, {1, TR(L"Ocultar")}}, -1, cursor()); if (k == 0) renameFeat(m, f, r); else if (k == 1) { iset(L"Ocultos", featKey(m, f.code), 1); say(TR(L"Oculto. Vuelve a mostrarlo desde el menú ··· del monitor.")); } }
+// ---------- entradas de video ----------
+static const wchar_t* PORT[] = {L"HDMI", L"DisplayPort", L"USB-C", L"DVI", L"VGA"};
+static int portType(const wstring& s) { for (int i = 0; i < 5; i++) if (s.compare(0, wcslen(PORT[i]), PORT[i]) == 0) return i; return -1; }
+static wstring portKey(const MonP& m, int t) { return model(m) + L":" + I2(t); }
+static void setInput(const MonP& m, const Feat& f, int v) { for (auto& p : f.vals) if (p.first == v) { int t = portType(p.second); if (t >= 0) iset(L"Puertos", portKey(m, t), v); } userSet(m, 0x60, v); }
+static const Feat* inputOf(const MonP& m) { auto f = feat(m, 0x60); return f && f->list && visible(m, *f) && !hiddenF(m, 0x60) ? f : nullptr; }
+static int inputCount() { int n = 0; for (auto& m : Mons) n += inputOf(m) != nullptr; return n; }
+// Cambia todos los monitores que tengan ese tipo de puerto; si hay varios, usa el ultimo elegido en ese monitor
+static void allInputs(RECT b) {
+    std::vector<std::pair<int, wstring>> it; for (int t = 0; t < 5; t++) for (auto& m : Mons) { auto f = inputOf(m); if (f && std::any_of(f->vals.begin(), f->vals.end(), [&](auto& p) { return portType(p.second) == t; })) { it.push_back({t, PORT[t]}); break; } }
+    int t = menu(it, -1, below(b)); if (t < 0) return; std::vector<std::pair<MonP, int>> go; wstring msg;
+    for (auto& m : Mons) { auto f = inputOf(m); if (!f) continue; int cur = m->val[0x60].cur, want = igeti(L"Puertos", portKey(m, t), -1), pick = -1; bool there = false; wstring name;
+        for (auto& p : f->vals) if (portType(p.second) == t) { there |= p.first == cur; if (pick < 0 || p.first == want) { pick = p.first; name = p.second; } }
+        if (pick >= 0 && !there) { go.push_back({m, pick}); msg += monName(m) + L": " + name + L"\n"; } }
+    if (go.empty()) { say(wstring(TR(L"Los monitores con ese puerto ya lo están usando: ")) + PORT[t] + L"."); return; }
+    if (MessageBoxW(W, (msg + L"\n" + TR(L"Estas pantallas dejarán de mostrar lo que hay ahora. Si no hay nada conectado en la otra entrada, vuelve con los botones del monitor.\n\n¿Cambiar?")).c_str(), TR(L"Entrada de todos"), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
+    for (auto& g : go) if (std::find(Mons.begin(), Mons.end(), g.first) != Mons.end()) if (auto f = feat(g.first, 0x60)) setInput(g.first, *f, g.second);
+}
 static void chooseList(const MonP& m, const Feat& f, RECT b) {
     std::vector<std::pair<int, wstring>> it; for (auto& p : f.vals) it.push_back({p.first, p.second + (f.sec == S_EXP ? L"  (" + hex2(p.first) + L")" : L"")}); int cur = m->val[f.code].cur, k = menu(it, cur, below(b)); if (k < 0 || k == cur) return;
     if (f.code == 0x60 && MessageBoxW(W, TR(L"Ese monitor dejará de mostrar esta PC. Si no hay nada conectado en la otra entrada, vuelve con los botones del propio monitor.\n\n¿Cambiar de entrada?"), monName(m).c_str(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
     if (f.sec == S_EXP && !WarnedExp) { if (MessageBoxW(W, TR(L"El monitor declara esta función, pero el fabricante no documenta qué hace. Solo se envían valores que el monitor dice aceptar.\n\nSi algo se ve mal, vuelve al valor anterior o usa el menú del monitor.\n\n¿Probar?"), featName(m, f).c_str(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return; WarnedExp = true; }
     if (f.sec == S_EXP) say(featName(m, f) + TR(L": antes ") + I2(cur) + TR(L", ahora ") + I2(k) + TR(L". Clic derecho para ponerle nombre."));
-    userSet(m, f.code, k);
+    if (f.code == 0x60) setInput(m, f, k); else userSet(m, f.code, k);
 }
 static void monMenu(const MonP& m, RECT nameR) {
     std::vector<std::pair<int, wstring>> it{{0, TR(L"Renombrar monitor")}, {1, TR(L"Volver a leer")}, {7, TR(L"Nits máximos del panel…")}}; std::vector<int> hid; for (auto& f : m->feats) if (visible(m, f) && hiddenF(m, f.code)) hid.push_back(f.code); if (!hid.empty()) it.push_back({2, TR(L"Mostrar ocultos (") + I2((int)hid.size()) + L")"});
@@ -433,7 +451,9 @@ static void screenRows(const MonP& m, const wstring& K0, int cx, int& y, int cw)
     section(cx, y, cw, TR(L"Pantalla")); Scr now{m->w, m->h, m->hz}; wstring dev = m->dev, nm = monName(m);
     combo(K0 + L"res", cx, y, cw, TR(L"Resolución"), I2(now.w) + L" × " + I2(now.h), [=](RECT b) { auto l = screenModes(dev); std::vector<Scr> u; for (auto& q : l) if (u.empty() || u.back().w != q.w || u.back().h != q.h) u.push_back(q); std::stable_sort(u.begin(), u.end(), [](const Scr& a, const Scr& c) { return a.w * a.h > c.w * c.h; }); std::vector<std::pair<int, wstring>> it; int cur = -1; for (size_t i = 0; i < u.size(); i++) { it.push_back({(int)i, I2(u[i].w) + L" × " + I2(u[i].h)}); if (u[i].w == now.w && u[i].h == now.h) cur = (int)i; }
         int k = menu(it, cur, below(b)); if (k < 0 || k == cur) return; Scr t{u[k].w, u[k].h, 0}; for (auto& q : l) if (q.w == t.w && q.h == t.h && (t.hz != now.hz) && (q.hz == now.hz || q.hz > t.hz)) t.hz = q.hz; setScreen(dev, nm, t); }); y += S(36);
-    combo(K0 + L"hz", cx, y, cw, TR(L"Frecuencia"), I2(now.hz) + L" Hz", [=](RECT b) { std::vector<std::pair<int, wstring>> it; for (auto& q : screenModes(dev)) if (q.w == now.w && q.h == now.h) it.insert(it.begin(), {q.hz, I2(q.hz) + L" Hz"}); int k = menu(it, now.hz, below(b)); if (k > 0 && k != now.hz) setScreen(dev, nm, {now.w, now.h, k}); }); y += S(42);
+    combo(K0 + L"hz", cx, y, cw, TR(L"Frecuencia"), I2(now.hz) + L" Hz", [=](RECT b) { std::vector<std::pair<int, wstring>> it; for (auto& q : screenModes(dev)) if (q.w == now.w && q.h == now.h) it.insert(it.begin(), {q.hz, I2(q.hz) + L" Hz"}); int k = menu(it, now.hz, below(b)); if (k > 0 && k != now.hz) setScreen(dev, nm, {now.w, now.h, k}); }); y += S(36);
+    if (auto p = inputOf(m)) { Feat f = *p; RECT rr = R(cx, y, S(200), S(30)); combo(K0 + L"60", cx, y, cw, featName(m, f), listText(m, f, m->val[0x60].cur), [=](RECT b) { chooseList(m, f, b); }, [=] { featMenu(m, f, rr); }); y += S(36); }
+    y += S(6);
 }
 static int monBody(const MonP& m, int idx, int cx, int y, int cw) {
     wstring K0 = L"m" + I2(idx) + L":"; RECT nr = R(cx, y, cw - S(104), S(26)); text(monName(m), nr, 18, T.text, true); text(I2(m->w) + L" × " + I2(m->h) + L" · " + I2(m->hz) + L" Hz" + (m->primary ? TR(L" · principal") : L""), R(cx, y + S(25), cw - S(66), S(18)), 12.5f, T.muted);
@@ -444,7 +464,7 @@ static int monBody(const MonP& m, int idx, int cx, int y, int cw) {
         bar(K0 + hex2(c), cx, y, cw, featName(m, ff), c == 0x10 ? I_SUN : I_CONTRAST, 0, (float)v.max, (float)v.cur, I2(v.cur), c == 0x10, [=](float n) { userSet(m, c, (int)lroundf(n)); }, [=] { featMenu(m, ff, rr); }); y += S(50); }
     y += S(4); screenRows(m, K0, cx, y, cw);
     for (int s = 0; s < S_COUNT; s++) { if (s == S_EXP && !ShowExp) continue;
-        std::vector<Feat> in; for (auto& f : m->feats) if (f.sec == s && f.code != 0x10 && f.code != 0x12 && visible(m, f) && !hiddenF(m, f.code)) in.push_back(f); if (in.empty()) continue;
+        std::vector<Feat> in; for (auto& f : m->feats) if (f.sec == s && f.code != 0x10 && f.code != 0x12 && f.code != 0x60 && visible(m, f) && !hiddenF(m, f.code)) in.push_back(f); if (in.empty()) continue;
         section(cx, y, cw, TR(SEC_NAME[s]));
         for (auto& f : in) { auto v = m->val[f.code]; wstring k = K0 + hex2(f.code); RECT rr = R(cx, y, S(200), S(30)); auto rm = [=] { featMenu(m, f, rr); };
             if (f.list) combo(k, cx, y, cw, featName(m, f), listText(m, f, v.cur), [=](RECT b) { chooseList(m, f, b); }, rm);
@@ -470,6 +490,7 @@ static int pageMonitors(int x0, int y, int w) {
         button(L"p" + I2(pr.id), r, pr.name, [=] { applyProfile(pr.id, pr.name); }, ActiveProf == pr.id ? 2 : 0, [=] { int k = menu({{0, TR(L"Guardar los valores actuales aquí")}, {1, TR(L"Renombrar")}, {2, TR(L"Eliminar")}}, -1, cursor());
             if (k == 0) { saveProfile(pr.id); ActiveProf = pr.id; say(TR(L"Perfil actualizado: ") + pr.name); } else if (k == 1) ask(r, pr.name, [=](const wstring& s) { for (auto& q : Profs) if (q.id == pr.id) q.name = s; iset(L"Perfiles", I2(pr.id), s); }); else if (k == 2 && MessageBoxW(W, (TR(L"¿Eliminar el perfil \"") + pr.name + L"\"?").c_str(), APP, MB_YESNO | MB_ICONQUESTION) == IDYES) { idel(L"Perfiles", I2(pr.id).c_str()); idel(L"Perfil" + I2(pr.id)); Profs.erase(std::remove_if(Profs.begin(), Profs.end(), [&](auto& q) { return q.id == pr.id; }), Profs.end()); } }); x += b + S(8); }
     int b = bw(TR(L"Guardar perfil"), true, false); flow(x, y, x0, x0 + w, b, 46); RECT sr = R(x, y, b, bh); button(L"psave", sr, TR(L"Guardar perfil"), [=] { if (snapshot().empty()) { say(TR(L"Espera a que terminen de leerse los monitores."), true); return; } ask(sr, TR(L"Perfil ") + I2((int)Profs.size() + 1), [](const wstring& s) { int id = addTo(Profs, L"Perfiles", s); saveProfile(id); ActiveProf = id; say(TR(L"Perfil guardado: ") + s); }); }, 3, nullptr, true, I_PLUS); x += b + S(8);
+    if (inputCount() > 1) { b = bw(TR(L"Entrada de todos"), true, false); flow(x, y, x0, x0 + w, b, 46); RECT ir = R(x, y, b, bh); button(L"allin", ir, TR(L"Entrada de todos"), [=] { allInputs(ir); }, 3, nullptr, true, I_SCREEN); x += b + S(8); }
     b = bw(TR(L"Deshacer cambios"), true, false); if (!ModeOn && !Start.empty() && snapshot() != Start) { flow(x, y, x0, x0 + w, b, 46); button(L"undo", R(max(x, x0 + w - b), y, b, bh), TR(L"Deshacer cambios"), [] { applyValues(Start, true); ActiveProf = 0; say(TR(L"Valores de cuando abriste la app.")); }, 3, nullptr, true, I_UNDO); }
     y += bh + g; if (Mons.empty()) { text(TR(L"No se detectó ningún monitor."), R(x0, y, w, S(40)), 14, T.muted); return y + S(50); }
     int n = (int)Mons.size(), cols = std::clamp((w + g) / (S(300) + g), 1, n), cw = (w - g * (cols - 1)) / cols;
@@ -612,11 +633,11 @@ static void onDdc(DdcMsg* d) {
     switch (d->kind) {
     case K_VALUE: if (!m->busy(d->code) && Drag != key && Drag != nk) { m->val[d->code] = d->v; } break;
     case K_OK: if (!m->busy(d->code) && Drag != key && Drag != nk) m->val[d->code] = d->v; if (!n.empty()) note(monName(m) + L" · " + n + L": " + (f && f->list ? listText(m, *f, d->v.cur) : I2(d->v.cur))); break;
-    case K_MISMATCH: { if (m->busy(d->code) || Drag == key || Drag == nk) break; m->val[d->code] = d->v; if (GetTickCount64() > ApplyUntil) { Ms[d->code].on = false; ActiveProf = 0; } bool rgb = d->code == 0x16 || d->code == 0x18 || d->code == 0x1A; say(monName(m) + TR(L" no aceptó ") + n + (rgb ? TR(L". Pon Temperatura en Usuario.") : TR(L". El modo de imagen actual lo bloquea.")), true); break; }
+    case K_MISMATCH: { if (m->busy(d->code) || Drag == key || Drag == nk) break; m->val[d->code] = d->v; if (GetTickCount64() > ApplyUntil) { Ms[d->code].on = false; ActiveProf = 0; } bool rgb = d->code == 0x16 || d->code == 0x18 || d->code == 0x1A; say(monName(m) + TR(L" no aceptó ") + n + (d->code == 0x60 ? TR(L". Mira si hay algo conectado en ese puerto.") : rgb ? TR(L". Pon Temperatura en Usuario.") : TR(L". El modo de imagen actual lo bloquea.")), true); break; }
     case K_CAPS: m->caps = ddc::parseCaps(d->caps); m->feats = features(m->id, m->caps, !d->caps.empty()); if (!d->caps.empty()) iset(L"Caps", m->id, wstring(d->caps.begin(), d->caps.end())); break;
     case K_READY: m->ready = true; note(monName(m) + TR(L" leído: ") + I2((int)m->feats.size()) + TR(L" controles")); { auto s = snapshot(); if (!Start.count(m->id) && s.count(m->id)) Start[m->id] = s[m->id]; } autoNight(); break;
     case K_NODDC: m->noddc = true; note(monName(m) + TR(L" no responde por DDC/CI")); autoNight(); break;
-    case K_FAIL: say(monName(m) + TR(L" no respondió a ") + n + L".", true); if (GetTickCount64() - LastRebuild > 20000) SetTimer(W, TM_REBUILD, 1500, nullptr); break; }
+    case K_FAIL: if (d->code != 0x60) say(monName(m) + TR(L" no respondió a ") + n + L".", true); if (GetTickCount64() - LastRebuild > 20000) SetTimer(W, TM_REBUILD, 1500, nullptr); break; }
     redraw();
 }
 static void showMain() { sleepMode(false); ShowWindow(W, IsIconic(W) ? SW_RESTORE : SW_SHOW); SetForegroundWindow(W); }

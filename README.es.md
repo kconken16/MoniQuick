@@ -4,7 +4,7 @@
 
 <img src="docs/banner-es.png" alt="Moni Quick 2.3 beta. Todos tus monitores, desde un solo programa." width="100%">
 
-**Brillo, contraste, color, resolución y crosshair de todos tus monitores en un solo programa.**<br>
+**Brillo, color, resolución, crosshair y entrada de video de todos tus monitores en un solo programa.**<br>
 Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` para Windows, sin instalar nada.
 
 <img src="docs/b-version-es.svg" alt="versión 2.3.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 0.8 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="no usa internet">
@@ -30,6 +30,17 @@ No hace falta instalar nada. Solo descárgalo y ábrelo:
 
 > [!TIP]
 > ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten.
+
+## De tu PC a tu consola en un clic
+<img src="docs/consola-es.png" alt="De tu PC a tu consola en un clic. Cambia entre HDMI, DisplayPort y USB-C desde Moni Quick." width="100%">
+
+¿Tienes la PC y la consola en el mismo monitor? Cambia la entrada de video desde el programa, sin entrar al menú del monitor cada rato.
+
+- **En cada monitor.** Elige HDMI, DisplayPort, USB-C o VGA debajo de la resolución. Solo ves los puertos que declara.
+- **Todos a la vez.** **Entrada de todos** pasa todos los monitores al mismo tipo de puerto.
+
+> [!NOTE]
+> Para volver a la PC, usa el programa en otra pantalla. Algunos monitores no le hacen caso a la PC mientras muestran otra entrada: en esos, vuelve con los botones del monitor. Unos pocos modelos declaran sus puertos, pero no dejan cambiarlos desde la PC.
 
 ## El crosshair de tu monitor, desde la PC
 <img src="docs/crosshair-nativo-es.png" alt="El crosshair vive en tu propio monitor. Elige su estilo y su posición desde la PC." width="100%">
@@ -76,6 +87,7 @@ Un clic y todos los monitores cambian. Moni Quick calcula el valor de cada panel
 | **Todos a la vez** | Mueve el brillo de todos y conserva la diferencia entre ellos |
 | **Perfiles** | Guarda tus valores con nombre y aplícalos con un atajo |
 | **Pantalla** | Resolución y frecuencia por monitor. Si no confirmas en 15 segundos, vuelve sola |
+| **Entrada de video** | Cambia entre HDMI, DisplayPort, USB-C o VGA, en un monitor o en todos a la vez |
 | **Crosshair** | Forma, color, tamaño y posición, o tu propia imagen |
 | **Idiomas** | Inglés y español. Se cambia en Ajustes |
 | **Portátiles** | También controla el brillo de la pantalla integrada |

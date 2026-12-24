@@ -1,6 +1,7 @@
 # What's new
 ## [2.3.0-beta] - 2026-12-24
 - The app is now in English and Spanish. Starts in English; Spanish can be picked in Settings.
+- Video input (HDMI, DisplayPort, USB-C, VGA) next to the resolution of each monitor, and a button to switch all of them at once.
 ## [2.2.0-beta] - 2026-12-24
 - Works with the monitors of any PC: each one shows only what it says it supports.
 - Day, Work and Night modes are also worked out for unknown monitors, from their EDID and the color they had.

@@ -4,7 +4,7 @@
 
 <img src="docs/banner.png" alt="Moni Quick 2.3 beta. All your monitors, in a single app." width="100%">
 
-**Brightness, contrast, color, resolution and crosshair for all your monitors in a single app.**<br>
+**Brightness, color, resolution, crosshair and video input for all your monitors in a single app.**<br>
 Works with monitors of any brand that support DDC/CI. One `.exe` for Windows, nothing to install.
 
 <img src="docs/b-version.svg" alt="version 2.3.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 0.8 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
@@ -30,6 +30,17 @@ No installation needed. Just download it and open it:
 
 > [!TIP]
 > A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it.
+
+## From PC to console in one click
+<img src="docs/consola.png" alt="From PC to console in one click. Switch HDMI, DisplayPort or USB-C right from Moni Quick." width="100%">
+
+Your PC and your console on the same monitor? Switch the video input from the app instead of digging through the monitor's menu.
+
+- **Per monitor.** Pick HDMI, DisplayPort, USB-C or VGA under each monitor's resolution. You only see the ports it lists.
+- **All at once.** **Input for all** moves every monitor to the same type of port.
+
+> [!NOTE]
+> To come back to the PC, use the app on another screen. Some monitors ignore the PC while showing another input: with those, go back using the monitor's buttons. A few models list their ports but don't allow switching from the PC.
 
 ## Your monitor's own crosshair, from your PC
 <img src="docs/crosshair-nativo.png" alt="The crosshair lives in your monitor. Pick its style and position from your PC." width="100%">
@@ -76,6 +87,7 @@ One click changes every monitor. Moni Quick works out the value for each panel s
 | **All at once** | Moves the brightness of all of them and keeps the difference between them |
 | **Profiles** | Save your values with a name and apply them with a shortcut |
 | **Display** | Resolution and refresh rate per monitor. If you don't confirm within 15 seconds, it goes back |
+| **Video input** | Switch between HDMI, DisplayPort, USB-C or VGA, one monitor or all at once |
 | **Crosshair** | Shape, color, size and position, or your own image |
 | **Languages** | English and Spanish. Change it in Settings |
 | **Laptops** | Controls the brightness of the built-in display too |
