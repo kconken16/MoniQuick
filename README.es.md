@@ -25,7 +25,7 @@ Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` p
 No hace falta instalar nada. Solo descárgalo y ábrelo:
 
 1. Descarga `MoniQuick.exe` desde [Releases](../../releases).
-2. Ábrelo. Tus monitores aparecen solos. Se abre en inglés; para español: **Settings > Language**.
+2. Ábrelo. Tus monitores aparecen solos. La primera vez eliges el idioma: inglés o español.
 3. Si Windows avisa, pulsa **Más información > Ejecutar de todas formas**. Sale porque el programa no está firmado.
 
 > [!TIP]

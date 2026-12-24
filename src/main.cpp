@@ -50,7 +50,7 @@ static std::vector<wstring> isection(const wstring& s) { std::vector<wchar_t> b(
 static void initIni() {
     wchar_t d[MAX_PATH]; SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, d); wstring dir = wstring(d) + L"\\MoniQuick", old = wstring(d) + L"\\Monitores\\config.ini"; CreateDirectoryW(dir.c_str(), nullptr); Ini = dir + L"\\config.ini"; CopyFileW(old.c_str(), Ini.c_str(), TRUE);      // hereda la configuracion de la version anterior
     HANDLE f = CreateFileW(Ini.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, 0, nullptr);
-    if (f != INVALID_HANDLE_VALUE) { WORD bom = 0xFEFF; DWORD n; WriteFile(f, &bom, 2, &n, nullptr); CloseHandle(f); iset(L"App", L"experimental", 0); iset(L"App", L"idioma", L"en"); }
+    if (f != INVALID_HANDLE_VALUE) { WORD bom = 0xFEFF; DWORD n; WriteFile(f, &bom, 2, &n, nullptr); CloseHandle(f); iset(L"App", L"experimental", 0); }
 }
 
 // ---------- tema: OLED y Cristal, tomados de Zenit ----------
@@ -452,7 +452,8 @@ static void report(const MonP& m) {      // sin monitor: todos los que se ven
     wstring t = wstring(L"Moni Quick ") + VERSION + L"\nWindows build: " + build + L"\n"; if (m) t += L"\n" + reportOne(m); else { if (Mons.empty()) t += L"\nNo monitors detected\n"; for (auto& q : Mons) t += L"\n" + reportOne(q); }
     const wstring ask = TR(L"¿Qué pasa? Escribe aquí la marca y el modelo del monitor, y qué falla:"), title = m ? L"[Monitor] " + m->name + L" (" + model(m) + L")" + (m->noddc ? L": no response" : L"") : wstring(L"[Problem] ");
     bool ok = copyText(t); wstring url = wstring(ISSUES) + L"?title=" + urlEnc(title) + L"&body=", full = url + urlEnc(ask + L"\n\n\n```\n" + t + L"```\n"); if (full.size() > 2000) full = url + urlEnc(ask + L"\n\n\n" + TR(L"Pega aquí el reporte (Ctrl + V):") + L"\n");
-    if (MessageBoxW(W, (t + L"\n" + (ok ? TR(L"Este reporte ya está copiado. No lleva el número de serie ni datos tuyos.") : TR(L"Este reporte no lleva el número de serie ni datos tuyos.")) + L"\n\n" + TR(L"Se abrirá GitHub para enviarlo. Si no aparece ya escrito, pégalo con Ctrl + V. Necesitas una cuenta de GitHub y el reporte será público.\n\n¿Abrir GitHub?")).c_str(), TR(L"Reportar un problema"), MB_YESNO | MB_ICONINFORMATION) != IDYES) return;
+    wstring msg = wstring(TR(L"Envíame los datos de tu monitor para revisarlo y agregarlo a Moni Quick.\n\n1. Se abre GitHub. Solo tienes que iniciar sesión o crear una cuenta gratis.\n2. Al entrar vuelves al reporte, ya escrito. Si no aparece, regresa aquí y pulsa Reportar otra vez.\n3. Escribe la marca y el modelo, y envíalo.")) + L"\n\n" + (ok ? TR(L"El reporte también está copiado, por si hay que pegarlo (Ctrl + V).") + wstring(L"\n\n") : L"") + TR(L"Será público. No lleva el número de serie ni datos tuyos. Esto es lo que se envía:") + L"\n\n" + t + L"\n" + TR(L"¿Abrir GitHub?");
+    if (MessageBoxW(W, msg.c_str(), TR(L"Reportar un problema"), MB_YESNO | MB_ICONINFORMATION) != IDYES) return;
 #ifdef DEMO
     printf("URL %ls\n", full.c_str()); fflush(stdout);
 #else
@@ -483,7 +484,7 @@ static int monBody(const MonP& m, int idx, int cx, int y, int cw) {
     wstring K0 = L"m" + I2(idx) + L":"; RECT nr = R(cx, y, cw - S(104), S(26)); text(monName(m), nr, 18, T.text, true); text(I2(m->w) + L" × " + I2(m->h) + L" · " + I2(m->hz) + L" Hz" + (m->primary ? TR(L" · principal") : L""), R(cx, y + S(25), cw - S(66), S(18)), 12.5f, T.muted);
     if (!NoDraw) miniMap(cx + cw - S(92), y + S(2), S(56), S(40), m); button(K0 + L"menu", R(cx + cw - S(30), y + S(7), S(30), S(30)), L"···", [=] { monMenu(m, nr); }, 3); y += S(58);
     if (m->noddc) { text(TR(L"No responde."), R(cx, y, cw, S(22)), 14, T.warn, true); text(TR(L"Activa DDC/CI en su menú y pulsa Reintentar."), R(cx, y + S(22), cw, S(20)), 13, T.muted); text(TR(L"Algunas TV, docks y adaptadores no lo permiten."), R(cx, y + S(42), cw, S(20)), 13, T.muted); button(K0 + L"retry", R(cx, y + S(72), S(120), S(36)), TR(L"Reintentar"), [m] { Tries[model(m)]++; rebuild(); }); y += S(122);
-        if (Tries[model(m)] > 0) { text(TR(L"¿Sigue sin responder?"), R(cx, y, cw, S(22)), 14, T.text, true); text(TR(L"Envíame el modelo y lo reviso."), R(cx, y + S(22), cw, S(20)), 13, T.muted); wstring s = TR(L"Reportar monitor"); button(K0 + L"report", R(cx, y + S(50), bw(s), S(36)), s, [m] { report(m); }, 1); y += S(102); }
+        if (Tries[model(m)] > 0) { text(TR(L"¿Sigue sin responder?"), R(cx, y, cw, S(22)), 14, T.text, true); text(TR(L"Envíame el modelo para agregarlo."), R(cx, y + S(22), cw, S(20)), 13, T.muted); wstring s = TR(L"Reportar monitor"); button(K0 + L"report", R(cx, y + S(50), bw(s), S(36)), s, [m] { report(m); }, 1); y += S(102); }
         screenRows(m, K0, cx, y, cw); return y; }
     if (m->feats.empty() && m->val.empty()) { text(TR(L"Leyendo el monitor…"), R(cx, y, cw, S(30)), 13.5f, T.faint); return y + S(40); }
     for (int c : {0x10, 0x12}) { auto it = m->val.find(c); if (it == m->val.end() || !it->second.ok || hiddenF(m, c)) continue; auto v = it->second; auto f = feat(m, c); Feat ff = f ? *f : Feat{c, c == 0x10 ? TR(L"Brillo") : TR(L"Contraste"), S_IMG, false, {}}; RECT rr = R(cx + S(42), y + S(6), S(150), S(30));
@@ -618,9 +619,23 @@ static int pageLog(int x0, int y, int w) {
             for (size_t k = i + 1; k < e; k++) { wstring l = lines[k].rfind(L"- ", 0) == 0 ? lines[k].substr(2) : lines[k]; dot(a + 5 * K, cy + 11 * K, 2.4f * K, T.acc); cy = para(l, a + S(18), cy, c - S(18), 14, T.text) + S(5); } return cy; }) + S(14); i = e; }
     return y;
 }
+static bool AskLang = false;      // primera vez: se elige el idioma antes de mostrar nada mas
+static void pickLang(bool en) { setLang(en); iset(L"App", L"idioma", en ? L"en" : L"es"); AskLang = false; Tab = 0; Scroll = 0; if (T.anim) An[L"page"] = 1; redraw(); }
+static void winButtons(int w) {
+    button(L"close", R(w - S(14) - S(36), S(13), S(36), S(34)), L"", [] { SendMessageW(W, WM_CLOSE, 0, 0); }, 3, nullptr, false); button(L"min", R(w - S(14) - S(76), S(13), S(36), S(34)), L"", [] { ShowWindow(W, SW_MINIMIZE); }, 3, nullptr, false);
+    float cx = w - 32 * K, cy = 30 * K, a = 5 * K, p = 1.6f * K; line(cx - a, cy - a, cx + a, cy + a, T.muted, p); line(cx - a, cy + a, cx + a, cy - a, T.muted, p); cx -= 40 * K; line(cx - a, cy, cx + a, cy, T.muted, p);
+}
+static void welcome(int w, int h) {
+    int y = max(S(56), (h - S(290)) / 2), ic = S(96), b = S(150), g = S(12), x = (w - 2 * b - g) / 2;
+    if (AppIco) { gp::Bitmap q(AppIco); auto gg = gdi(); auto old = gg->GetInterpolationMode(); gg->SetInterpolationMode(gp::InterpolationModeHighQualityBicubic); gg->DrawImage(&q, (w - ic) / 2, y, ic, ic); gg->SetInterpolationMode(old); } y += ic + S(16);
+    text(APP, R(0, y, w, S(34)), 24, T.text, true, 1); y += S(38); text(L"Choose your language · Elige tu idioma", R(0, y, w, S(26)), 14.5f, T.muted, false, 1); y += S(44);
+    button(L"lang1", R(x, y, b, S(46)), L"English", [] { pickLang(true); }, 1, nullptr, false); button(L"lang0", R(x + b + g, y, b, S(46)), L"Español", [] { pickLang(false); }, 1, nullptr, false); y += S(62);
+    text(L"You can change it later in Settings · Puedes cambiarlo en Ajustes", R(0, y, w, S(22)), 12.5f, T.faint, false, 1);
+}
 static void paint(gp::Graphics& g, int w, int h) {
     static LARGE_INTEGER fq, last; if (!fq.QuadPart) QueryPerformanceFrequency(&fq); LARGE_INTEGER now; QueryPerformanceCounter(&now); Dt = Moving ? min(.05f, (float)(now.QuadPart - last.QuadPart) / fq.QuadPart) : .016f; last = now; Moving = false;
     G = &g; NoDraw = false; Items.clear(); g.SetSmoothingMode(gp::SmoothingModeAntiAlias); g.SetPixelOffsetMode(gp::PixelOffsetModeHalf); { int al = T.bg.GetA(); uint32_t px = ((uint32_t)al << 24) | ((T.bg.GetR() * al / 255) << 16) | ((T.bg.GetG() * al / 255) << 8) | (T.bg.GetB() * al / 255); std::fill_n((uint32_t*)CV.bits, (size_t)w * h, px); }
+    if (AskLang) { CV.cl = 0; CV.cr = w; CV.ct = 0; CV.cb = h; Clip = {0, 0, w, h}; ContentH = 0; welcome(w, h); winButtons(w); if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM); return; }
     int top = S(62), foot = S(32), m = S(18); Clip = {0, top, w, h - foot}; g.SetClip(gp::Rect(0, top, w, max(1, h - foot - top))); CV.cl = 0; CV.cr = w; CV.ct = top; CV.cb = h - foot;
     int slide = (int)(anim(L"page", 0, 20) * 22 * K), y = top - Scroll + slide; int end = Tab == 0 ? pageMonitors(m, y, w - 2 * m) : Tab == 1 ? pageCross(m, y, w - 2 * m) : Tab == 2 ? pageSettings(m, y, w - 2 * m) : pageLog(m, y, w - 2 * m); ContentH = end - slide + Scroll - top;
     int view = h - foot - top, mx = max(0, ContentH - view); if (Scroll > mx) { Scroll = mx; redraw(); }
@@ -629,8 +644,7 @@ static void paint(gp::Graphics& g, int w, int h) {
     if (AppIco) { static gp::Bitmap* ico; static int sz; if (!ico || sz != S(34)) { delete ico; sz = S(34); ico = new gp::Bitmap(sz, sz, PixelFormat32bppPARGB); gp::Bitmap b(AppIco); gp::Graphics q(ico); q.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic); q.DrawImage(&b, 0, 0, sz, sz); } gdi()->DrawImage(ico, x, S(13), sz, sz); x += S(44); } if (w > S(620)) { text(APP, R(x, S(9), S(120), S(24)), 16, T.text, true); wstring v = wstring(L"v") + VERSION; int vw = width(v, 11.5f, true) + S(14); RECT vr = R(x, S(34), vw, S(18)); Item it; it.key = L"ver"; it.r = R(x - S(2), S(8), width(APP, 16, true) + S(4), S(46)); it.scrolls = false; it.click = [] { LogTab = 0; Tab = 3; Scroll = 0; if (T.anim) An[L"page"] = 1; }; Items.push_back(it);
         float hv = hov(L"ver"); Col bg = fade(T.tint, mix(T.card, T.acc, .34f), hv); rrect(vr, (float)S(7), Tab == 3 ? &T.acc : &bg); text(v, vr, 11.5f, Tab == 3 ? T.onAcc : T.ink, true, 1); ring(L"ver", vr, (float)S(7)); x += width(APP, 16, true) + S(20); }
     for (int i = 0; i < 3; i++) { bool lab = w > S(520); int b = lab ? bw(tabs[i], true) : S(44); button(L"tab" + I2(i), R(x, S(12), b, S(36)), lab ? tabs[i] : L"", [i] { if (Tab != i) { Tab = i; Scroll = 0; if (T.anim) An[L"page"] = 1; } }, Tab == i ? 4 : 3, nullptr, false, ti[i]); x += b + S(4); }
-    button(L"close", R(w - S(14) - S(36), S(13), S(36), S(34)), L"", [] { SendMessageW(W, WM_CLOSE, 0, 0); }, 3, nullptr, false); button(L"min", R(w - S(14) - S(76), S(13), S(36), S(34)), L"", [] { ShowWindow(W, SW_MINIMIZE); }, 3, nullptr, false);
-    { float cx = w - 32 * K, cy = 30 * K, a = 5 * K, p = 1.6f * K; line(cx - a, cy - a, cx + a, cy + a, T.muted, p); line(cx - a, cy + a, cx + a, cy - a, T.muted, p); cx -= 40 * K; line(cx - a, cy, cx + a, cy, T.muted, p); }
+    winButtons(w);
     text(!Notice.empty() ? Notice : Tab == 0 ? TR(L"Clic en un número para escribirlo · Clic derecho en un control, modo o perfil para más opciones") : L"", R(m, h - foot, w - 2 * m, foot - S(4)), 12.5f, Notice.empty() ? T.faint : NoticeBad ? T.warn : T.text);
     if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM);
 }
@@ -719,7 +733,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR cmd, int) {
         else { AllowSetForegroundWindow(ASFW_ANY); PostMessageW(o, RegisterWindowMessageW(L"MoniQuick_Show"), 0, 0); return 0; } }
     if (HWND o = FindWindowW(L"KP_Monitores_Main", nullptr)) PostThreadMessageW(GetWindowThreadProcessId(o, nullptr), WM_QUIT, 0, 0);      // cierra la version anterior (Monitores.exe) para no duplicar atajos
     if (HMODULE u = LoadLibraryW(L"uxtheme.dll")) { typedef int(WINAPI * A)(int); if (auto f = (A)(void*)GetProcAddress(u, MAKEINTRESOURCEA(135))) f(2); }      // menus oscuros
-    gp::GdiplusStartupInput si; ULONG_PTR tk; gp::GdiplusStartup(&tk, &si, nullptr); initIni(); setLang(iget(L"App", L"idioma", L"es") == L"en"); /* sin valor: viene de una version anterior, que era en espanol */ openLog(); loadFonts(); note(wstring(APP) + L" " + VERSION + TR(L" iniciado"));
+    gp::GdiplusStartupInput si; ULONG_PTR tk; gp::GdiplusStartup(&tk, &si, nullptr); initIni(); { wstring l = iget(L"App", L"idioma", L""); AskLang = l.empty(); setLang(AskLang ? PRIMARYLANGID(GetUserDefaultUILanguage()) != LANG_SPANISH : l == L"en"); } openLog(); loadFonts(); note(wstring(APP) + L" " + VERSION + TR(L" iniciado"));
     T.glass = igeti(L"Tema", L"cristal", 0); T.accent = 0xFF000000 | (wcstoul(iget(L"Tema", L"acento", L"FF3B2F").c_str(), nullptr, 16) & 0xFFFFFF); T.see = std::clamp(igeti(L"Tema", L"transparencia", 75), 0, 100); T.size = std::clamp(igeti(L"Tema", L"tamano", 100), 80, 150); T.radius = std::clamp(igeti(L"Tema", L"esquinas", 20), 0, 28); T.weight = igeti(L"Tema", L"letra", 0) != 0; T.anim = igeti(L"Tema", L"animaciones", 1);
     ToTray = igeti(L"App", L"bandeja", 1); StartMin = igeti(L"App", L"minimizado", 0); Eco = igeti(L"App", L"eco", 1); XTab = igeti(L"App", L"crosstab", 0); Step = std::clamp(igeti(L"App", L"paso", 5), 1, 20); ModeOn = std::clamp(igeti(L"App", L"modo", 0), 0, 3); for (int i = 1; i < 4; i++) MC[i] = {std::clamp(igeti(L"Modos", wstring(MKEY[i]) + L"Nits", MC[i].nits), 40, 300), std::clamp(igeti(L"Modos", wstring(MKEY[i]) + L"Calor", MC[i].warm), 0, 100)}; AutoNight = igeti(L"Modos", L"auto", 0); NightFrom = std::clamp(igeti(L"Modos", L"desde", 20), 0, 23); NightTo = std::clamp(igeti(L"Modos", L"hasta", 7), 0, 23); for (auto& q : HKs) q.cur = (UINT)igeti(L"Atajos", q.key, (int)q.def);
     AppIco = (HICON)LoadImageW(hi, MAKEINTRESOURCEW(1), IMAGE_ICON, 128, 128, 0); applyTheme();

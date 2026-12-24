@@ -1,6 +1,6 @@
 # What's new
 ## [2.3.0-beta] - 2026-12-24
-- The app is now in English and Spanish. Starts in English; Spanish can be picked in Settings.
+- The app is now in English and Spanish. You choose the language the first time you open it, and can change it in Settings.
 - Video input (HDMI, DisplayPort, USB-C, VGA) next to the resolution of each monitor, and a button to switch all of them at once.
 - Report a problem: if a monitor still does not respond after Retry, the app prepares a report with its model and opens GitHub so you can send it.
 ## [2.2.0-beta] - 2026-12-24

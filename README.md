@@ -25,7 +25,7 @@ Works with monitors of any brand that support DDC/CI. One `.exe` for Windows, no
 No installation needed. Just download it and open it:
 
 1. Download `MoniQuick.exe` from [Releases](../../releases).
-2. Open it. Your monitors show up by themselves.
+2. Open it and choose English or Spanish. Your monitors show up by themselves.
 3. If Windows warns you, click **More info > Run anyway**. It appears because the app is not signed.
 
 > [!TIP]

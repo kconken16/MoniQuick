@@ -1,6 +1,6 @@
 # Novedades
 ## [2.3.0-beta] - 2026-12-24
-- Programa en inglés y en español. Se abre en inglés y el español se elige en Ajustes.
+- Programa en inglés y en español. Eliges el idioma la primera vez que lo abres y puedes cambiarlo en Ajustes.
 - Entrada de video (HDMI, DisplayPort, USB-C, VGA) junto a la resolución de cada monitor, y un botón para cambiarlas todas a la vez.
 - Reportar un problema: si un monitor sigue sin responder tras Reintentar, el programa prepara un reporte con su modelo y abre GitHub para enviarlo.
 ## [2.2.0-beta] - 2026-12-24
