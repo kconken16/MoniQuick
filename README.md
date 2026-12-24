@@ -3,7 +3,7 @@
 <img src="docs/banner.png" alt="Moni Quick 2.2 beta. Todos tus monitores, desde un solo programa." width="100%">
 
 **Brillo, contraste, color, resolución y crosshair de todos tus monitores en un solo programa.**<br>
-Un único `.exe` para Windows. No se instala y no usa internet.
+Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` para Windows, sin instalar nada.
 
 <img src="docs/b-version.svg" alt="versión 2.2.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 y 11"> <img src="docs/b-peso.svg" alt="un .exe de 0.7 MB"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="no usa internet">
 
@@ -80,7 +80,9 @@ Menos los de perfiles, todos se cambian en Ajustes.
 En los ROG compatibles puedes activar el crosshair, el temporizador y el contador de FPS **del propio monitor**. Siguen ahí con el programa cerrado. La forma, el tamaño y el color los fija ASUS.
 
 ## ¿Con qué monitores funciona?
-Con los que admiten DDC/CI. Se desarrolló con estos:
+**Con monitores de cualquier marca**, siempre que admitan DDC/CI, que es lo normal en los actuales. Moni Quick le pregunta a cada uno qué se puede cambiar y arma los controles con eso.
+
+Lo creé a partir de los míos, así que estos tres tienen además funciones propias de su modelo:
 
 | Monitor | Extras |
 |---|---|
@@ -88,7 +90,7 @@ Con los que admiten DDC/CI. Se desarrolló con estos:
 | BenQ MOBIUZ EX240 | Black eQualizer, filtro de luz azul y color por tono |
 | Samsung LS24D300G | Nitidez |
 
-En los demás salen las funciones estándar que declare cada uno. Si pruebas otro modelo, cuéntalo en un [issue](../../issues).
+¿Lo probaste en otro? Cuéntame en un [issue](../../issues) qué modelo es y cómo te fue. Con eso puedo agregar sus funciones.
 
 ## Preguntas frecuentes
 **¿El crosshair se ve en todos los juegos?**
@@ -118,7 +120,11 @@ bash src/build.sh demo    # además Demo.exe, con monitores simulados
 El banner y las insignias salen de [`docs/diseno`](docs/diseno).
 
 ## Apoya el proyecto
-Moni Quick es gratis. Si te sirve, puedes invitarme un café en [ko-fi.com/keconken](https://ko-fi.com/keconken).
+Hago estas herramientas en mi tiempo libre y las comparto gratis. Si Moni Quick te sirve, puedes invitarme un café: me ayuda y me motiva a seguir creando más.
+
+<a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Invítame un café en Ko-fi" height="40"></a>
+
+¿Sin café? Una estrella al repositorio o compartirlo con un amigo también ayuda.
 
 ## Créditos
 La mascota, el banner y el icono son propios. Las fuentes, librerías y proyectos consultados están en [THIRD_PARTY.md](THIRD_PARTY.md), y los cambios de cada versión en el [CHANGELOG](src/CHANGELOG.md).
