@@ -141,6 +141,9 @@ No, son aproximados. Para afinarlos, escribe el máximo de tu panel en el menú 
 **¿Qué son las funciones sin identificar?**
 Códigos que tu monitor declara y nadie documenta. Vienen ocultas. Úsalas bajo tu responsabilidad.
 
+**¿Usa internet?**
+No. Solo abre tu navegador si decides reportar un problema.
+
 **¿Dónde guarda mis datos?**
 En `%APPDATA%\MoniQuick`, en tu PC.
 
