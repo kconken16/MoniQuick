@@ -32,7 +32,7 @@ No installation needed. Just download it and open it:
 > A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it. Still nothing? Click **Report monitor**: the app prepares a report with its model and opens GitHub so you can send it.
 
 ## From PC to console in one click
-<img src="docs/consola.png" alt="From PC to console in one click. Switch HDMI, DisplayPort or USB-C right from Moni Quick." width="100%">
+<img src="docs/consola.gif" alt="From PC to console in one click. Switch HDMI, DisplayPort or USB-C right from Moni Quick." width="100%">
 
 Your PC and your console on the same monitor? Switch the video input from the app instead of digging through the monitor's menu.
 

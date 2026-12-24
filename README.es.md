@@ -32,7 +32,7 @@ No hace falta instalar nada. Solo descárgalo y ábrelo:
 > ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten. ¿Sigue igual? Pulsa **Reportar monitor**: el programa prepara un reporte con el modelo y abre GitHub para enviarlo.
 
 ## De tu PC a tu consola en un clic
-<img src="docs/consola-es.png" alt="De tu PC a tu consola en un clic. Cambia entre HDMI, DisplayPort y USB-C desde Moni Quick." width="100%">
+<img src="docs/consola-es.gif" alt="De tu PC a tu consola en un clic. Cambia entre HDMI, DisplayPort y USB-C desde Moni Quick." width="100%">
 
 ¿Tienes la PC y la consola en el mismo monitor? Cambia la entrada de video desde el programa, sin entrar al menú del monitor cada rato.
 
