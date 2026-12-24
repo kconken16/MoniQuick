@@ -266,6 +266,7 @@ static const std::unordered_map<std::wstring_view, const wchar_t*> EN = {
     {L"Entrada de todos", L"Input for all"},
     {L"Los monitores con ese puerto ya lo están usando: ", L"The monitors with that port are already using it: "},
     {L"Estas pantallas dejarán de mostrar lo que hay ahora. Si no hay nada conectado en la otra entrada, vuelve con los botones del monitor.\n\n¿Cambiar?", L"These screens will stop showing what's on them now. If nothing is connected to the other input, go back using the monitor's buttons.\n\nSwitch?"},
-    {L". Mira si hay algo conectado en ese puerto.", L". Check that something is connected to that port."},
+    {L" está en ", L" is on "},
+    {L". Mira si hay algo encendido y conectado en ", L". Check that something is on and connected to "},
 };
 inline const wchar_t* TR(const wchar_t* s) { if (!English) return s; auto i = EN.find(s); return i == EN.end() ? s : i->second; }

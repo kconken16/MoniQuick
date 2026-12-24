@@ -415,7 +415,8 @@ static void featMenu(const MonP& m, const Feat& f, RECT r) { int k = menu({{0, T
 static const wchar_t* PORT[] = {L"HDMI", L"DisplayPort", L"USB-C", L"DVI", L"VGA"};
 static int portType(const wstring& s) { for (int i = 0; i < 5; i++) if (s.compare(0, wcslen(PORT[i]), PORT[i]) == 0) return i; return -1; }
 static wstring portKey(const MonP& m, int t) { return model(m) + L":" + I2(t); }
-static void setInput(const MonP& m, const Feat& f, int v) { for (auto& p : f.vals) if (p.first == v) { int t = portType(p.second); if (t >= 0) iset(L"Puertos", portKey(m, t), v); } userSet(m, 0x60, v); }
+static std::map<wstring, std::pair<int, ULONGLONG>> InputTo;      // entrada pedida y cuando
+static void setInput(const MonP& m, const Feat& f, int v) { InputTo[m->id] = {v, GetTickCount64()}; for (auto& p : f.vals) if (p.first == v) { int t = portType(p.second); if (t >= 0) iset(L"Puertos", portKey(m, t), v); } userSet(m, 0x60, v); }
 static const Feat* inputOf(const MonP& m) { auto f = feat(m, 0x60); return f && f->list && visible(m, *f) && !hiddenF(m, 0x60) ? f : nullptr; }
 static int inputCount() { int n = 0; for (auto& m : Mons) n += inputOf(m) != nullptr; return n; }
 // Cambia todos los monitores que tengan ese tipo de puerto; si hay varios, usa el ultimo elegido en ese monitor
@@ -631,9 +632,11 @@ static void onDdc(DdcMsg* d) {
     auto& m = d->m; if (std::find(Mons.begin(), Mons.end(), m) == Mons.end()) return; auto f = feat(m, d->code); wstring n = f ? featName(m, *f) : d->code == 0x10 ? TR(L"Brillo") : d->code == 0x12 ? TR(L"Contraste") : L"";
     int idx = (int)(std::find(Mons.begin(), Mons.end(), m) - Mons.begin()); wstring key = L"m" + I2(idx) + L":" + hex2(d->code), nk = L"n" + I2(idx) + hex2(d->code);
     switch (d->kind) {
-    case K_VALUE: if (!m->busy(d->code) && Drag != key && Drag != nk) { m->val[d->code] = d->v; } break;
+    case K_VALUE: if (auto q = InputTo.find(m->id); d->code == 0x60 && f && q != InputTo.end()) { ULONGLONG t = GetTickCount64() - q->second.second; int want = q->second.first;
+            if (t > 60000) InputTo.erase(q); else if (t > 3500 && d->v.cur != want) { InputTo.erase(q); say(monName(m) + TR(L" está en ") + listText(m, *f, d->v.cur) + TR(L". Mira si hay algo encendido y conectado en ") + listText(m, *f, want) + L".", true); } }
+        if (!m->busy(d->code) && Drag != key && Drag != nk) { m->val[d->code] = d->v; } break;
     case K_OK: if (!m->busy(d->code) && Drag != key && Drag != nk) m->val[d->code] = d->v; if (!n.empty()) note(monName(m) + L" · " + n + L": " + (f && f->list ? listText(m, *f, d->v.cur) : I2(d->v.cur))); break;
-    case K_MISMATCH: { if (m->busy(d->code) || Drag == key || Drag == nk) break; m->val[d->code] = d->v; if (GetTickCount64() > ApplyUntil) { Ms[d->code].on = false; ActiveProf = 0; } bool rgb = d->code == 0x16 || d->code == 0x18 || d->code == 0x1A; say(monName(m) + TR(L" no aceptó ") + n + (d->code == 0x60 ? TR(L". Mira si hay algo conectado en ese puerto.") : rgb ? TR(L". Pon Temperatura en Usuario.") : TR(L". El modo de imagen actual lo bloquea.")), true); break; }
+    case K_MISMATCH: { if (d->code == 0x60) { m->val[d->code] = d->v; break; } if (m->busy(d->code) || Drag == key || Drag == nk) break; m->val[d->code] = d->v; if (GetTickCount64() > ApplyUntil) { Ms[d->code].on = false; ActiveProf = 0; } bool rgb = d->code == 0x16 || d->code == 0x18 || d->code == 0x1A; say(monName(m) + TR(L" no aceptó ") + n + (rgb ? TR(L". Pon Temperatura en Usuario.") : TR(L". El modo de imagen actual lo bloquea.")), true); break; }
     case K_CAPS: m->caps = ddc::parseCaps(d->caps); m->feats = features(m->id, m->caps, !d->caps.empty()); if (!d->caps.empty()) iset(L"Caps", m->id, wstring(d->caps.begin(), d->caps.end())); break;
     case K_READY: m->ready = true; note(monName(m) + TR(L" leído: ") + I2((int)m->feats.size()) + TR(L" controles")); { auto s = snapshot(); if (!Start.count(m->id) && s.count(m->id)) Start[m->id] = s[m->id]; } autoNight(); break;
     case K_NODDC: m->noddc = true; note(monName(m) + TR(L" no responde por DDC/CI")); autoNight(); break;
@@ -673,7 +676,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
         else if (i && (w == VK_RETURN || w == VK_SPACE)) { if (i->click) { auto f = i->click; f(); } } else if (i && w == VK_APPS && i->right) { auto f = i->right; f(); } redraw(); return 0; }
     case WM_HOTKEY: { int q = (int)w - HK_BASE; if (q == HK_CROSS) toggleCross(); else if (q == HK_NIGHT) setMode(ModeOn == 1 ? 0 : 1); else if (q == HK_WORK) setMode(ModeOn == 2 ? 0 : 2); else if (q == HK_DAY) setMode(ModeOn == 3 ? 0 : 3); else if (q == HK_UP) masterSet(0x10, masterPos(0x10) + Step); else if (q == HK_DOWN) masterSet(0x10, masterPos(0x10) - Step); else if (w >= HK_PROFILE && w - HK_PROFILE < Profs.size()) { auto p = Profs[w - HK_PROFILE]; applyProfile(p.id, p.name); } return 0; }
     case WM_DISPLAYCHANGE: SetTimer(h, TM_REBUILD, 1500, nullptr); return 0; case WM_POWERBROADCAST: if (w == PBT_APMRESUMEAUTOMATIC) SetTimer(h, TM_REBUILD, 4000, nullptr); return TRUE;
-    case WM_ACTIVATE: if (LOWORD(w) != WA_INACTIVE && GetTickCount64() - LastRefresh > 60000) { LastRefresh = GetTickCount64(); for (auto& m : Mons) if (m->ready) m->refresh(); } return 0;
+    case WM_ACTIVATE: if (LOWORD(w) != WA_INACTIVE) for (auto& m : Mons) if (m->ready) m->refreshInput(); if (LOWORD(w) != WA_INACTIVE && GetTickCount64() - LastRefresh > 60000) { LastRefresh = GetTickCount64(); for (auto& m : Mons) if (m->ready) m->refresh(); } return 0;
     case WM_TIMER: if (w == TM_REBUILD) { KillTimer(h, w); rebuild(); updateCross(); } else if (w == TM_NOTICE) { KillTimer(h, w); Notice.clear(); redraw(); } else if (w == TM_ANIM) redraw(); else if (w == TM_NIGHT) autoNight(); else if (w == TM_TOP) { KillTimer(h, w); if (XOn) SetWindowPos(Cross, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } else if (w == TM_SAVE) { KillTimer(h, w); saveX(L"Crosshair"); } return 0;
     case WM_CTLCOLOREDIT: SetTextColor((HDC)w, RGB(242, 242, 244)); SetBkColor((HDC)w, RGB(26, 28, 32)); return (LRESULT)EditBr;
     case WM_TRAY: if (LOWORD(l) == WM_LBUTTONUP) showMain(); else if (LOWORD(l) == WM_RBUTTONUP) trayMenu(); return 0;

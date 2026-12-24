@@ -39,6 +39,7 @@ struct Mon {
         { std::lock_guard<std::mutex> l(mx); if (reads.empty()) for (int c : codes) reads.push_back(c); }
         cv.notify_one();
     }
+    void refreshInput() { { std::lock_guard<std::mutex> l(mx); if (reads.empty() && std::count(codes.begin(), codes.end(), 0x60)) reads.push_back(0x60); } cv.notify_one(); }
     void quit() { { std::lock_guard<std::mutex> l(mx); stop = true; } cv.notify_one(); }
     bool stopped() { std::lock_guard<std::mutex> l(mx); return stop; }
 };
@@ -136,12 +137,15 @@ inline std::map<int, std::vector<int>> parseCaps(const std::string& s) {
 inline void worker(std::shared_ptr<Mon> m) {
     Lcd = m->internal; using clk = std::chrono::steady_clock; using ms = std::chrono::milliseconds;
     std::map<int,int> verify; auto quiet = clk::now(); bool full = false, any = false, osd = false;
+    // El monitor puede volver solo a la entrada anterior si en la nueva no hay senal: se relee varias veces tras cada cambio
+    static const int LOOK[] = {2, 4, 6, 9, 13, 18, 25, 35, 50}; const size_t NLOOK = sizeof LOOK / sizeof *LOOK; size_t look = NLOOK; auto since = clk::now();
     // Vacia lo pendiente; las lecturas largas la llaman entre medias para que el control responda siempre
     auto drain = [&] {
         for (;;) {
             std::pair<int,int> p; { std::lock_guard<std::mutex> l(m->mx); if (m->stop || m->pending.empty()) return; p = m->pending.front(); m->pending.pop_front(); }
             bool ok = false; for (int i = 0; i < 3 && !ok; i++) { ok = setOnce(m->phys, p.first, p.second); if (!ok) Sleep(60); }
             if (!ok) { post(m, K_FAIL, p.first); quiet = clk::now(); continue; }
+            if (p.first == 0x60) { look = 0; since = clk::now(); }
             if (!isAction(p.first)) verify[p.first] = p.second;
             if (p.first == 0xEC || p.first == 0xEE || p.first == 0xF6) osd = true;      // cambian que posicion se puede mover
             if (changesOthers(p.first)) { full = true; Sleep(isAction(p.first) ? 1500 : 350); } else Sleep(20);
@@ -161,12 +165,13 @@ inline void worker(std::shared_ptr<Mon> m) {
         const auto all = m->codes;
         for (int c : all) if (c != 0x10 && c != 0x12) { if (m->stopped()) break; read(c); drain(); }
     }
+    if (m->lists.count(0x60)) { look = 0; since = clk::now(); }
     post(m, any ? K_READY : K_NODDC);
     while (!m->stopped()) {
         int rd = -1;
         { std::unique_lock<std::mutex> l(m->mx);
           auto wake = [&] { return m->stop || !m->pending.empty() || !m->reads.empty(); };
-          if (verify.empty() && !full) m->cv.wait(l, wake); else m->cv.wait_until(l, quiet + ms(600), [&] { return m->stop || !m->pending.empty(); });
+          if (verify.empty() && !full) { if (look < NLOOK) m->cv.wait_until(l, since + ms(LOOK[look] * 1000), wake); else m->cv.wait(l, wake); } else m->cv.wait_until(l, quiet + ms(600), [&] { return m->stop || !m->pending.empty(); });
           if (m->stop) break;
           if (m->pending.empty() && verify.empty() && !full && !m->reads.empty()) { rd = m->reads.front(); m->reads.pop_front(); } }
         drain();
@@ -177,6 +182,7 @@ inline void worker(std::shared_ptr<Mon> m) {
         }
         if (osd && verify.empty()) { osd = false; std::lock_guard<std::mutex> l(m->mx); for (int c : m->codes) if (c == 0xEC || c == 0xEE || c == 0xF6 || (c >= 0x95 && c <= 0x98)) m->reads.push_back(c); }
         if (full && clk::now() >= quiet + ms(600)) { full = false; m->refresh(); }
+        if (look < NLOOK && clk::now() >= since + ms(LOOK[look] * 1000)) { look++; if (verify.empty()) read(0x60); }
         if (rd >= 0) read(rd);
     }
     closeH(m->phys);
