@@ -1,0 +1,34 @@
+name: Report a monitor / Reportar un monitor
+description: It doesn't show up, doesn't respond or something is missing. / No aparece, no responde o le falta algo.
+title: "[Monitor] "
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model / Marca y modelo
+      placeholder: ASUS ROG Strix XG249CM
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What happens? / ¿Qué pasa?
+      options:
+        - It doesn't show up / No aparece
+        - It doesn't respond / No responde
+        - A feature is missing or fails / Falta o falla una función
+        - It works fine / Funciona bien
+        - Something else / Otra cosa
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the app / Reporte del programa
+      description: "In Moni Quick: ··· menu of the monitor > Report a problem. Paste it here. / En Moni Quick: menú ··· del monitor > Reportar un problema. Pégalo aquí."
+      render: text
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / Detalles
+      description: Cable or adapter you use, and anything else that helps. / Cable o adaptador que usas, y lo que ayude.

@@ -3,9 +3,9 @@ struct Fake { std::map<int, Val> v; std::string caps; };
 inline std::map<HANDLE, Fake>& fakes() { static std::map<HANDLE, Fake> f; return f; }
 inline std::mutex& fmx() { static std::mutex m; return m; }
 inline ULONGLONG& hdmiAt() { static ULONGLONG t = 0; return t; }      // el monitor 3 no tiene nada en HDMI: vuelve solo a DisplayPort a los 5 s
-inline bool getOnce(HANDLE h, int c, Val& v, bool) { Sleep(8); std::lock_guard<std::mutex> l(fmx()); auto& f = fakes()[h]; if (h == (HANDLE)3 && c == 0x60 && f.v[c].cur == 0x11 && GetTickCount64() - hdmiAt() > 5000) f.v[c].cur = 0x0F; auto i = f.v.find(c); if (i == f.v.end()) { if (c < 0x19) return false; v = {0, 100, true}; return true; } v = i->second; v.ok = true; return true; }
+inline bool getOnce(HANDLE h, int c, Val& v, bool) { Sleep(8); if (h == (HANDLE)3 && getenv("MQ_NODDC")) return false; std::lock_guard<std::mutex> l(fmx()); auto& f = fakes()[h]; if (h == (HANDLE)3 && c == 0x60 && f.v[c].cur == 0x11 && GetTickCount64() - hdmiAt() > 5000) f.v[c].cur = 0x0F; auto i = f.v.find(c); if (i == f.v.end()) { if (c < 0x19) return false; v = {0, 100, true}; return true; } v = i->second; v.ok = true; return true; }
 inline bool setOnce(HANDLE h, int c, int x) { Sleep(15); printf("SET mon%d %02X=%d\n", (int)(intptr_t)h, c, x); fflush(stdout); if (c == 0x60) hdmiAt() = GetTickCount64(); std::lock_guard<std::mutex> l(fmx()); auto& f = fakes()[h]; if (!f.v.count(c)) f.v[c] = {0, 100, true}; if (h == (HANDLE)3 && c == 0x16 && f.v[0x14].cur != 0x0B) return true; f.v[c].cur = x; return true; }
-inline std::string capsOnce(HANDLE h) { Sleep(100); std::lock_guard<std::mutex> l(fmx()); return fakes()[h].caps; }
+inline std::string capsOnce(HANDLE h) { Sleep(100); if (h == (HANDLE)3 && getenv("MQ_NODDC")) return ""; std::lock_guard<std::mutex> l(fmx()); return fakes()[h].caps; }
 inline void closeH(HANDLE) {}
 inline std::vector<std::shared_ptr<Mon>> enumerate() {
     static bool init = false;

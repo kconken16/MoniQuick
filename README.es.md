@@ -29,7 +29,7 @@ No hace falta instalar nada. Solo descárgalo y ábrelo:
 3. Si Windows avisa, pulsa **Más información > Ejecutar de todas formas**. Sale porque el programa no está firmado.
 
 > [!TIP]
-> ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten.
+> ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten. ¿Sigue igual? Pulsa **Reportar monitor**: el programa prepara un reporte con el modelo y abre GitHub para enviarlo.
 
 ## De tu PC a tu consola en un clic
 <img src="docs/consola-es.png" alt="De tu PC a tu consola en un clic. Cambia entre HDMI, DisplayPort y USB-C desde Moni Quick." width="100%">
@@ -117,7 +117,7 @@ Lo creé a partir de los míos, así que estos tres tienen además funciones pro
 | BenQ MOBIUZ EX240 | Black eQualizer, filtro de luz azul y color por tono |
 | Samsung LS24D300G | Nitidez |
 
-¿Lo probaste en otro? Cuéntame en un [issue](../../issues) qué modelo es y cómo te fue. Con eso puedo agregar sus funciones.
+¿Lo probaste en otro? Abre el menú `···` del monitor y pulsa **Reportar un problema**, o llena [este formulario](../../issues/new?template=monitor.yml). Con eso puedo agregar sus funciones.
 
 ## Preguntas frecuentes
 **¿El crosshair se ve en todos los juegos?**

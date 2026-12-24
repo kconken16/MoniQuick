@@ -29,7 +29,7 @@ No installation needed. Just download it and open it:
 3. If Windows warns you, click **More info > Run anyway**. It appears because the app is not signed.
 
 > [!TIP]
-> A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it.
+> A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it. Still nothing? Click **Report monitor**: the app prepares a report with its model and opens GitHub so you can send it.
 
 ## From PC to console in one click
 <img src="docs/consola.png" alt="From PC to console in one click. Switch HDMI, DisplayPort or USB-C right from Moni Quick." width="100%">
@@ -117,7 +117,7 @@ I made it starting from my own monitors, so these three also have features speci
 | BenQ MOBIUZ EX240 | Black eQualizer, blue light filter and color by hue |
 | Samsung LS24D300G | Sharpness |
 
-Tried it on another one? Tell me in an [issue](../../issues) which model it is and how it went. That lets me add its features.
+Tried it on another one? Open the monitor's `···` menu and click **Report a problem**, or fill in [this form](../../issues/new?template=monitor.yml). That lets me add its features.
 
 ## FAQ
 **Does the crosshair show in every game?**

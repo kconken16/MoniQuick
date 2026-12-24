@@ -2,6 +2,7 @@
 ## [2.3.0-beta] - 2026-12-24
 - Programa en inglés y en español. Se abre en inglés y el español se elige en Ajustes.
 - Entrada de video (HDMI, DisplayPort, USB-C, VGA) junto a la resolución de cada monitor, y un botón para cambiarlas todas a la vez.
+- Reportar un problema: si un monitor sigue sin responder tras Reintentar, el programa prepara un reporte con su modelo y abre GitHub para enviarlo.
 ## [2.2.0-beta] - 2026-12-24
 - Funciona con los monitores de cualquier equipo: cada uno muestra solo lo que declara, sin tablas de por medio.
 - Los modos Día, Trabajo y Noche se calculan también para monitores desconocidos, a partir de su EDID y del color que tenían.

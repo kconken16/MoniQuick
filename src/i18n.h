@@ -268,5 +268,16 @@ static const std::unordered_map<std::wstring_view, const wchar_t*> EN = {
     {L"Estas pantallas dejarán de mostrar lo que hay ahora. Si no hay nada conectado en la otra entrada, vuelve con los botones del monitor.\n\n¿Cambiar?", L"These screens will stop showing what's on them now. If nothing is connected to the other input, go back using the monitor's buttons.\n\nSwitch?"},
     {L" está en ", L" is on "},
     {L". Mira si hay algo encendido y conectado en ", L". Check that something is on and connected to "},
+    {L"¿Qué pasa? Escribe aquí la marca y el modelo del monitor, y qué falla:", L"What's wrong? Write your monitor's brand and model here, and what fails:"},
+    {L"Pega aquí el reporte (Ctrl + V):", L"Paste the report here (Ctrl + V):"},
+    {L"Este reporte ya está copiado. No lleva el número de serie ni datos tuyos.", L"This report is already copied. It has no serial number or personal data."},
+    {L"Este reporte no lleva el número de serie ni datos tuyos.", L"This report has no serial number or personal data."},
+    {L"Se abrirá GitHub para enviarlo. Si no aparece ya escrito, pégalo con Ctrl + V. Necesitas una cuenta de GitHub y el reporte será público.\n\n¿Abrir GitHub?", L"GitHub will open so you can send it. If it isn't filled in, paste it with Ctrl + V. You need a GitHub account, and the report will be public.\n\nOpen GitHub?"},
+    {L"Reportar un problema", L"Report a problem"},
+    {L"Reportar un problema…", L"Report a problem…"},
+    {L"Reportar monitor", L"Report monitor"},
+    {L"No se pudo abrir el navegador. El reporte está copiado.", L"Could not open the browser. The report is copied."},
+    {L"¿Sigue sin responder?", L"Still not responding?"},
+    {L"Envíame el modelo y lo reviso.", L"Send me the model and I'll look into it."},
 };
 inline const wchar_t* TR(const wchar_t* s) { if (!English) return s; auto i = EN.find(s); return i == EN.end() ? s : i->second; }

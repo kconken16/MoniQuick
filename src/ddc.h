@@ -21,7 +21,7 @@ struct Mon;
 struct DdcMsg { std::shared_ptr<Mon> m; MsgKind kind; int code = 0; Val v; std::string caps; };
 struct Mon {
     // Fijos despues de crear
-    std::wstring id, dev, name; RECT rc{}; int w = 0, h = 0, hz = 0; bool primary = false, internal = false; int nits = 0;      // internal: pantalla de portatil. nits: maximo que declara el EDID
+    std::wstring id, dev, name; RECT rc{}; int w = 0, h = 0, hz = 0; bool primary = false, internal = false; int nits = 0; UINT32 link = ~0u;      // link: conexion segun Windows. internal: pantalla de portatil. nits: maximo que declara el EDID
     HANDLE phys = nullptr; std::string capsCache; HWND ui = nullptr;
     // Solo hilo de interfaz
     std::map<int, Val> val; std::vector<Feat> feats; Caps caps; bool ready = false, noddc = false;
@@ -104,7 +104,7 @@ inline std::vector<std::shared_ptr<Mon>> enumerate() {
                 DISPLAYCONFIG_TARGET_DEVICE_NAME t{}; t.header = {DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, sizeof t, pa[i].targetInfo.adapterId, pa[i].targetInfo.id};
                 DISPLAYCONFIG_SOURCE_DEVICE_NAME s{}; s.header = {DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, sizeof s, pa[i].sourceInfo.adapterId, pa[i].sourceInfo.id};
                 if (DisplayConfigGetDeviceInfo(&t.header) || DisplayConfigGetDeviceInfo(&s.header)) continue;
-                for (auto& m : out) if (m->dev == s.viewGdiDeviceName) { if (t.monitorFriendlyDeviceName[0]) m->name = t.monitorFriendlyDeviceName; UINT32 o = (UINT32)t.outputTechnology;
+                for (auto& m : out) if (m->dev == s.viewGdiDeviceName) { if (t.monitorFriendlyDeviceName[0]) m->name = t.monitorFriendlyDeviceName; UINT32 o = (UINT32)t.outputTechnology; m->link = o;
                     if (o == 0x80000000u || o == 6 || o == 11 || o == 13) { HANDLE l = CreateFileW(L"\\\\.\\LCD", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr); if (!t.monitorFriendlyDeviceName[0]) m->name = TR(L"Pantalla del portátil"); Val v; if (l != INVALID_HANDLE_VALUE && lcdGet(l, v)) { if (m->phys) DestroyPhysicalMonitor(m->phys); m->phys = l; m->internal = true; } else if (l != INVALID_HANDLE_VALUE) CloseHandle(l); } }
             }
     }
