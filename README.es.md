@@ -29,7 +29,7 @@ No hace falta instalar nada. Solo descárgalo y ábrelo:
 3. Si Windows avisa, pulsa **Más información > Ejecutar de todas formas**. Sale porque el programa no está firmado.
 
 > [!TIP]
-> ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten. ¿Sigue igual? Pulsa **Reportar monitor**: el programa prepara un reporte con el modelo y abre GitHub para enviarlo.
+> ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten. ¿Sigue igual? [Repórtalo desde el programa](#tu-monitor-no-responde-repórtalo).
 
 ## De tu PC a tu consola en un clic
 <img src="docs/consola-es.gif" alt="De tu PC a tu consola en un clic. Cambia entre HDMI, DisplayPort y USB-C desde Moni Quick." width="100%">
@@ -118,6 +118,15 @@ Lo creé a partir de los míos, así que estos tres tienen además funciones pro
 | Samsung LS24D300G | Nitidez |
 
 ¿Lo probaste en otro? Abre el menú `···` del monitor y pulsa **Reportar un problema**, o llena [este formulario](../../issues/new?template=monitor.yml). Con eso puedo agregar sus funciones.
+
+### ¿Tu monitor no responde? Repórtalo
+<img src="docs/reporte-es.gif" alt="Pulsa Reintentar, pulsa Reportar monitor, inicia sesión en GitHub y envíalo" width="100%">
+
+1. Pulsa **Reintentar**.
+2. Si sigue sin responder, pulsa **Reportar monitor**. El programa llena solo el modelo, la conexión y la tarjeta gráfica.
+3. Inicia sesión en GitHub, escribe la marca y el modelo, y envíalo.
+
+También puedes reportar desde el menú `···` del monitor, o pulsando la versión debajo del nombre si tu monitor ni siquiera aparece. El reporte es público y no lleva el número de serie ni datos tuyos.
 
 ## Preguntas frecuentes
 **¿El crosshair se ve en todos los juegos?**

@@ -29,7 +29,7 @@ No installation needed. Just download it and open it:
 3. If Windows warns you, click **More info > Run anyway**. It appears because the app is not signed.
 
 > [!TIP]
-> A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it. Still nothing? Click **Report monitor**: the app prepares a report with its model and opens GitHub so you can send it.
+> A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it. Still nothing? [Report it from the app](#monitor-not-responding-report-it).
 
 ## From PC to console in one click
 <img src="docs/consola.gif" alt="From PC to console in one click. Switch HDMI, DisplayPort or USB-C right from Moni Quick." width="100%">
@@ -118,6 +118,15 @@ I made it starting from my own monitors, so these three also have features speci
 | Samsung LS24D300G | Sharpness |
 
 Tried it on another one? Open the monitor's `···` menu and click **Report a problem**, or fill in [this form](../../issues/new?template=monitor.yml). That lets me add its features.
+
+### Monitor not responding? Report it
+<img src="docs/reporte.gif" alt="Click Retry, click Report monitor, sign in to GitHub and send it" width="100%">
+
+1. Click **Retry**.
+2. If it still doesn't respond, click **Report monitor**. The app fills in the model, connection and graphics card for you.
+3. Sign in to GitHub, write the brand and model, and send it.
+
+You can also report from the monitor's `···` menu, or by clicking the version under the app's name if your monitor doesn't even show up. The report is public and has no serial number or personal data.
 
 ## FAQ
 **Does the crosshair show in every game?**
