@@ -1,0 +1,20 @@
+#include <windows.h>
+1 ICON "assets/app.ico"
+1 RT_MANIFEST "app.manifest"
+101 RCDATA "assets/MoniLight.ttf"
+102 RCDATA "assets/MoniMedium.ttf"
+103 RCDATA "assets/MoniRegular.ttf"
+110 RCDATA "CHANGELOG.md"
+1 VERSIONINFO
+FILEVERSION 2,2,0,0
+PRODUCTVERSION 2,2,0,0
+BEGIN
+ BLOCK "StringFileInfo" BEGIN BLOCK "040A04B0" BEGIN
+  VALUE "FileDescription","Moni Quick"
+  VALUE "ProductName","Moni Quick"
+  VALUE "FileVersion","2.2.0-beta"
+  VALUE "ProductVersion","2.2.0-beta"
+  VALUE "CompanyName","Moni Quick"
+ END END
+ BLOCK "VarFileInfo" BEGIN VALUE "Translation",0x040A,1200 END
+END

@@ -1,0 +1,26 @@
+# Novedades
+## [2.2.0-beta] - 2026-12-24
+- Funciona con los monitores de cualquier equipo: cada uno muestra solo lo que declara, sin tablas de por medio.
+- Los modos Día, Trabajo y Noche se calculan también para monitores desconocidos, a partir de su EDID y del color que tenían.
+- Puedes escribir los nits máximos de tu panel desde el menú ··· para afinar los modos.
+- Brillo de la pantalla de los portátiles.
+- Las funciones sin identificar quedan ocultas en equipos nuevos. Se activan en Ajustes.
+## [2.1.0] - 2026-12-24
+- Modo Día, junto a Trabajo y Noche. Cada uno con su brillo, su calidez y su atajo.
+- Resolución y frecuencia de cada monitor desde su tarjeta. Si no confirmas en 15 segundos, vuelve sola a la anterior.
+- Todas las opciones de cada monitor están siempre a la vista, separadas por secciones. Ya no se minimizan.
+- Las barras siguen al mouse sin retraso y las animaciones van al ritmo de la pantalla.
+- Ajustes reordenados: tarjetas alineadas y del mismo tamaño.
+- Versión bajo el nombre. Un clic abre las novedades y la actividad.
+## [2.0.0] - 2026-12-24
+- La app pasa a llamarse Moni Quick, con icono propio.
+- Modos Noche y Trabajo: un clic ajusta los tres monitores con valores calculados para cada panel.
+- Crosshair, temporizador y contador de FPS nativos del ASUS en un mismo apartado, con posición.
+- Letra Figtree Light, dibujada por la propia app.
+- Barras, botones e iconos animados.
+- Más ajustes: atajos editables, noche automática, bandeja y ahorro en segundo plano.
+## [1.0.0] - 2026-12-24
+- Primera versión, con el nombre Monitores.
+- Brillo, contraste, color, entrada y funciones propias de cada modelo por DDC/CI.
+- Control de todos a la vez, perfiles con nombre y crosshair en pantalla.
+- Temas Negro OLED y Cristal.

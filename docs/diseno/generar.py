@@ -1,0 +1,61 @@
+"""Genera banner.html, modos.html, las insignias y el logo. Despues los fotografia con Chrome.
+Uso: python3 docs/diseno/generar.py   (necesita google-chrome)"""
+import os, subprocess
+D = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.dirname(D); n = 0
+
+def mascota(animo="feliz", cuerpo=False):
+    """Moni: un monitor con orejas de gato. animo: feliz, foco, sueno"""
+    global n; n += 1; i, h, s = f"i{n}", f"h{n}", f"s{n}"
+    if animo == "sueno":
+        ojo = lambda x, m: f'<g transform="translate({x},288) scale({m},1)" fill="none" stroke="#1a0d14" stroke-width="13" stroke-linecap="round"><path d="M-46 -4 Q0 34 46 -6"/><path d="M46 -6 L60 -14 M30 8 L42 18"/></g>'
+        boca = '<ellipse cx="256" cy="346" rx="10" ry="12" fill="#7a1a24"/>'
+    else:
+        ojo = lambda x, m: f'''<g transform="translate({x},276) scale({m},1)"><ellipse rx="40" ry="54" fill="#1a0d14"/><ellipse cy="10" rx="31" ry="42" fill="url(#{i})"/><ellipse cy="8" rx="13" ry="20" fill="#2a0710"/>
+<circle cx="{-13 * m}" cy="-20" r="15" fill="#fff"/><circle cx="{14 * m}" cy="26" r="8" fill="#fff" opacity=".9"/><path d="M-50 -30 Q-10 -74 52 -44 L62 -56" fill="none" stroke="#1a0d14" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></g>'''
+        boca = '<path d="M228 330 Q256 344 284 330 Q282 374 256 374 Q230 374 228 330z" fill="#8f1b28" stroke="#7a1a24" stroke-width="6" stroke-linejoin="round"/><path d="M240 362 Q256 350 272 362 Q264 372 256 372 Q248 372 240 362z" fill="#ff8f86"/><path d="M233 333 L243 346 L250 337z" fill="#fff"/>' if animo == "feliz" else '<path d="M240 346 Q256 352 272 344" fill="none" stroke="#7a1a24" stroke-width="9" stroke-linecap="round"/>'
+    gafas = '<g fill="none" stroke="#22252c" stroke-width="10"><rect x="100" y="222" width="126" height="112" rx="40" fill="#fff" fill-opacity=".16"/><rect x="286" y="222" width="126" height="112" rx="40" fill="#fff" fill-opacity=".16"/><path d="M226 268 Q256 252 286 268"/></g>' if animo == "foco" else ""
+    base = "" if cuerpo else '<path d="M206 400 h100 l14 56 h-128z" fill="#2b2e35"/><rect x="146" y="450" width="220" height="30" rx="15" fill="#3b3f48"/>'
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 0 464 {420 if cuerpo else 490}"><defs>
+<linearGradient id="{i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f1220"/><stop offset=".55" stop-color="#ff3b2f"/><stop offset="1" stop-color="#ffb27a"/></linearGradient>
+<linearGradient id="{h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4a"/><stop offset="1" stop-color="#c81e2e"/></linearGradient><clipPath id="{s}"><rect x="66" y="116" width="380" height="270" rx="40"/></clipPath></defs>
+{base}<path d="M70 150 L84 26 Q88 12 101 20 L206 104z" fill="url(#{h})"/><path d="M442 150 L428 26 Q424 12 411 20 L306 104z" fill="url(#{h})"/><path d="M98 112 L104 62 L150 100z M414 112 L408 62 L362 100z" fill="#ffd3c9"/>
+<rect x="40" y="90" width="432" height="322" rx="62" fill="#1b1d22"/><rect x="43" y="93" width="426" height="316" rx="59" fill="none" stroke="#4a4f5a" stroke-width="6"/><rect x="66" y="116" width="380" height="270" rx="40" fill="#ffe9e0"/>
+<g clip-path="url(#{s})"><ellipse cx="112" cy="338" rx="30" ry="15" fill="#ff8f86" opacity=".75"/><ellipse cx="400" cy="338" rx="30" ry="15" fill="#ff8f86" opacity=".75"/>{ojo(164, -1)}{ojo(348, 1)}{boca}{gafas}
+<path d="M56 100 H456 V270 Q436 236 428 176 Q408 222 372 212 Q352 204 346 170 Q320 226 280 216 Q258 206 254 168 Q226 224 182 214 Q160 206 158 174 Q136 222 96 206 Q88 240 56 276z" fill="url(#{h})"/><path d="M120 142 Q250 116 392 146" fill="none" stroke="#ffb3a6" stroke-width="12" stroke-linecap="round" opacity=".75"/></g></svg>'''
+PATA = '<svg viewBox="0 0 120 100"><path d="M10 100 V52 Q10 6 60 6 Q110 6 110 52 V70 Q110 96 84 96 H36 Q10 96 10 70z" fill="#d92b33"/><path d="M42 66 V92 M78 66 V92" stroke="#9c1622" stroke-width="7" stroke-linecap="round"/><path d="M28 34 Q40 18 62 18" fill="none" stroke="#ff9f92" stroke-width="8" stroke-linecap="round"/></svg>'
+CSS = "".join(f"@font-face{{font-family:F;font-weight:{w};src:url(figtree-latin-{w}-normal.woff2)}}" for w in (400, 600, 800)) + "*{box-sizing:border-box;margin:0}body{font-family:F;overflow:hidden;position:relative}"
+
+banner = f'''<!doctype html><meta charset="utf-8"><title>Moni Quick</title><style>{CSS}
+body{{width:1600px;height:820px;background:#ffc9bb;color:#1f0d10}}
+.p{{position:absolute;inset:0;background:radial-gradient(#ff8f7d 3.2px,transparent 3.6px) 0 0/26px 26px;-webkit-mask:linear-gradient(200deg,#000,transparent 52%)}}
+.v{{position:absolute;left:70px;top:372px;width:850px;transform:rotate(-3deg);border-radius:22px;box-shadow:0 0 0 10px #17181c,0 40px 70px -18px #7a1a24b0;height:640px;overflow:hidden;background:#000}}.v img{{width:100%;display:block}}
+.m{{position:absolute;left:282px;top:12px;width:420px;transform:rotate(-3deg)}}.m svg,.q svg{{display:block;width:100%}}
+.q{{position:absolute;width:84px;transform:rotate(-3deg)}}
+.t{{position:absolute;left:986px;top:196px}}h1{{font:800 172px/.86 F;letter-spacing:-.05em}}h1 i{{font-style:normal;color:#e0262f}}
+.s{{margin-top:34px;font:600 35px/1.25 F;letter-spacing:-.01em;color:#4a1c21}}
+.b{{display:inline-block;margin-top:34px;background:#1f0d10;color:#ffc9bb;font:800 34px/1 F;padding:15px 24px 17px;border-radius:18px}}
+</style><div class="p"></div><div class="m">{mascota("feliz", True)}</div><div class="v"><img src="../monitores.png"></div><div class="q" style="left:296px;top:326px">{PATA}</div><div class="q" style="left:596px;top:310px">{PATA}</div>
+<div class="t"><h1>Moni<br><i>Quick</i></h1><p class="s">Todos tus monitores,<br>desde un solo programa.</p><span class="b">2.2 beta</span></div>'''
+
+def modo(cls, animo, nombre, nits, txt): return f'<section class="{cls}"><div class="m">{mascota(animo)}</div><h2>{nombre}</h2><b>{nits} nits</b><p>{txt}</p></section>'
+modos = f'''<!doctype html><meta charset="utf-8"><title>Modos</title><style>{CSS}
+body{{width:1600px;height:630px;display:flex}}section{{flex:1;padding:44px 48px;position:relative}}.m{{width:330px;margin:0 auto 26px}}.m svg{{display:block;width:100%}}
+h2{{font:800 68px/1 F;letter-spacing:-.04em}}b{{font:800 30px/1 F;display:block;margin:12px 0 14px}}p{{font:400 28px/1.35 F}}
+.d{{background:#ffe08a;color:#3a2500}}.d b{{color:#a34b00}}.t{{background:#ffc9bb;color:#2b0f13}}.t b{{color:#c21f29}}.n{{background:#2a1230;color:#ffe9e0}}.n b{{color:#ffab6b}}
+</style>{modo("d", "feliz", "Día", 200, "Brillante y con el color neutro.")}{modo("t", "foco", "Trabajo", 120, "Cómodo para pasar horas leyendo.")}{modo("n", "sueno", "Noche", 50, "Tenue y cálido, menos luz azul.")}'''
+
+ICO = {"win": '<path d="M9 9h5v5H9zM15 9h5v5h-5zM9 15h5v5H9zM15 15h5v5h-5z" fill="#fff"/>', "tag": '<path d="M9 9h6l6 6-6 6-6-6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.2" fill="#fff"/>',
+       "peso": '<path d="M14.500 8v9m-4-3.500 4 4 4-4M9 21h11" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>', "cod": '<path d="M12 10l-4 4.500 4 4.500M17 10l4 4.500-4 4.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
+       "red": '<path d="M9 15a5.500 5.500 0 0 1 11 0M11.500 18a3 3 0 0 1 6 0M8 9l13 12" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>'}
+def insignia(f, ic, a, b, col="#3a2328"):
+    wa, wb = 30 + round(sum({"W":13,"w":10,"C":10,"+":9,"i":4,"l":4,"t":5.500,".":4,"r":5.500," ":4}.get(c, 8) for c in a)) + 11, round(len(b) * 7.4) + 22; F = 'font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#fff"'
+    open(f"{DOC}/{f}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{wa + wb}" height="30" role="img" aria-label="{a}: {b}"><clipPath id="c"><rect width="{wa + wb}" height="30" rx="8"/></clipPath><g clip-path="url(#c)"><path d="M0 0h{wa}v30H0z" fill="#1f1417"/><path d="M{wa} 0h{wb}v30h-{wb}z" fill="{col}"/></g>{ICO[ic]}<text x="30" y="19.500" {F}>{a}</text><text x="{wa + wb / 2}" y="19.500" text-anchor="middle" {F}>{b}</text></svg>')
+
+if __name__ == "__main__":
+    open(f"{DOC}/logo.svg", "w").write(mascota("feliz"))
+    for a in (("b-version", "tag", "versión", "2.2.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 y 11"), ("b-peso", "peso", "un .exe", "0.7 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "no usa")): insignia(*a)
+    open(f"{DOC}/kofi.svg", "w").write('<svg xmlns="http://www.w3.org/2000/svg" width="236" height="48" role="img" aria-label="Invítame un café en Ko-fi"><rect width="236" height="48" rx="14" fill="#e0262f"/><g transform="translate(18 12)"><path d="M1 4h19v11a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6z" fill="#fff"/><path d="M20 7h2.500a4 4 0 0 1 0 8H20" fill="none" stroke="#fff" stroke-width="2.600"/><path d="M10.500 17l-4.200-4.200a2.500 2.500 0 0 1 4.200-2.600 2.500 2.500 0 0 1 4.200 2.600z" fill="#e0262f"/></g><text x="56" y="30" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">Invítame un café</text></svg>')
+    for nom, html, w, h in (("banner", banner, 1600, 820), ("modos", modos, 1600, 630)):
+        open(f"{D}/{nom}.html", "w").write(html)
+        subprocess.run(["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", "--virtual-time-budget=3000", f"--window-size={w},{h + 150}", f"--screenshot=/tmp/{nom}.png", f"file://{D}/{nom}.html"], capture_output=True, check=True)
+        subprocess.run(["convert", f"/tmp/{nom}.png", "-crop", f"{w}x{h}+0+0", "+repage", f"{DOC}/{nom}.png"], check=True)
