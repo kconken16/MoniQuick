@@ -16,6 +16,11 @@ Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` p
 > [!WARNING]
 > Moni Quick está en beta. Puede tener errores. Si algo falla, abre un [issue](../../issues) con el modelo de tu monitor.
 
+## Míralo en acción
+<img src="docs/demo-es.gif" alt="Demostración de Moni Quick: brillo de todos los monitores, modos, crosshair y colores" width="100%">
+
+[Verlo en video](docs/demo-es.mp4)
+
 ## Cómo usarlo
 No hace falta instalar nada. Solo descárgalo y ábrelo:
 
@@ -118,11 +123,18 @@ Códigos que tu monitor declara y nadie documenta. Vienen ocultas. Úsalas bajo 
 **¿Dónde guarda mis datos?**
 En `%APPDATA%\MoniQuick`, en tu PC.
 
-## ¿Cómo se compila?
-En Linux o WSL:
+## Compilar el código (desarrolladores)
+> [!NOTE]
+> No hace falta para usar Moni Quick. Es un programa de Windows y no hay versión para Linux. Estos comandos solo crean el `.exe` desde Linux o WSL.
 
 ```bash
-sudo apt install g++-mingw-w64-x86-64
+# 1. Instala el compilador
+sudo apt install g++-mingw-w64-x86-64    # Ubuntu, Debian, WSL
+sudo pacman -S mingw-w64-gcc             # Arch, Manjaro, CachyOS
+
+# 2. Compila Moni Quick
+git clone https://github.com/kconken16/MoniQuick
+cd MoniQuick
 bash src/build.sh         # MoniQuick.exe
 bash src/build.sh demo    # además Demo.exe, con monitores simulados
 ```
