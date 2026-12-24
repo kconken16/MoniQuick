@@ -1,132 +1,142 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="Moni Quick 2.2 beta. Todos tus monitores, desde un solo programa." width="100%">
+**English** · [Español](README.es.md)
 
-**Brillo, contraste, color, resolución y crosshair de todos tus monitores en un solo programa.**<br>
-Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` para Windows, sin instalar nada.
+<img src="docs/banner.png" alt="Moni Quick 2.3 beta. All your monitors, in a single app." width="100%">
 
-<img src="docs/b-version.svg" alt="versión 2.2.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 y 11"> <img src="docs/b-peso.svg" alt="un .exe de 0.7 MB"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="no usa internet">
+**Brightness, contrast, color, resolution and crosshair for all your monitors in a single app.**<br>
+Works with monitors of any brand that support DDC/CI. One `.exe` for Windows, nothing to install.
 
-<a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Invítame un café en Ko-fi" height="40"></a>
+<img src="docs/b-version.svg" alt="version 2.3.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 0.8 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
+
+<a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
 </div>
 
 > [!WARNING]
-> Moni Quick está en beta. Puede tener errores. Si algo falla, abre un [issue](../../issues) con el modelo de tu monitor.
+> Moni Quick is in beta and may have bugs. If something fails, open an [issue](../../issues) with your monitor's model.
 
-## ¿Cómo se instala?
-No se instala:
+## How do I install it?
+You don't:
 
-1. Descarga `MoniQuick.exe` desde [Releases](../../releases).
-2. Ábrelo. Tus monitores aparecen solos.
-3. Si Windows avisa, pulsa **Más información > Ejecutar de todas formas**. Sale porque el programa no está firmado.
+1. Download `MoniQuick.exe` from [Releases](../../releases).
+2. Open it. Your monitors show up by themselves.
+3. If Windows warns you, click **More info > Run anyway**. It appears because the app is not signed.
 
 > [!TIP]
-> ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten.
+> A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it.
 
-## Un vistazo
-<img src="docs/monitores.png" alt="Tres monitores con su brillo, contraste, resolución, imagen y color" width="100%">
+## Your monitor's own crosshair, from your PC
+<img src="docs/crosshair-nativo.png" alt="The crosshair lives in your monitor. Pick its style and position from your PC." width="100%">
+
+One of the best things in Moni Quick: it changes the **native** crosshair, the one your monitor draws. No monitor buttons needed, even if the ASUS app doesn't offer it for your model.
+
+- **It stays on.** Close the app and it's still there, in any game or console.
+- **You can change it.** Pick one of 6 styles and move it around. The timer and the FPS counter too.
+- **Your monitor doesn't have one?** Use the on-screen crosshair, with your own shape, color and size. That one needs the app open.
+
+> [!NOTE]
+> The native one is for ASUS ROG monitors that already include a crosshair. Tested on the XG249CM. ASUS sets the shape, size and color of each style.
+
+## A quick look
+<img src="docs/monitores.png" alt="Three monitors with their brightness, contrast, resolution, picture and color" width="100%">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/crosshair.png" alt="Editor del crosshair en pantalla"></td>
-<td width="50%"><img src="docs/ajustes.png" alt="Ajustes de apariencia, comportamiento, modos y atajos"></td>
+<td width="50%"><img src="docs/crosshair.png" alt="On-screen crosshair editor"></td>
+<td width="50%"><img src="docs/ajustes.png" alt="Appearance, behavior, mode and shortcut settings"></td>
 </tr>
 <tr>
-<td align="center">Crosshair a tu medida</td>
-<td align="center">Ajustes, modos y atajos</td>
+<td align="center">A crosshair made your way</td>
+<td align="center">Settings, modes and shortcuts</td>
 </tr>
 </table>
 
-## Dos temas
-<img src="docs/tema-oled.png" alt="Tema Negro OLED con la mascota de Moni Quick" width="100%">
+## Two themes
+<img src="docs/tema-oled.png" alt="OLED Black theme with the Moni Quick mascot" width="100%">
 
-<img src="docs/tema-cristal.png" alt="Tema Cristal, transparente, con el fondo desenfocado" width="100%">
+<img src="docs/tema-cristal.png" alt="Glass theme, see-through, with the wallpaper blurred" width="100%">
 
-Los dos aceptan el color que quieras, y en Cristal también eliges la transparencia.
+Both take any color you like, and in Glass you also choose the transparency.
 
-## Un modo para cada momento
-<img src="docs/modos.png" alt="Día 200 nits, Trabajo 120 nits, Noche 50 nits" width="100%">
+## A mode for every moment
+<img src="docs/modos.png" alt="Day 200 nits, Work 120 nits, Night 50 nits" width="100%">
 
-Un clic y todos los monitores cambian. Moni Quick calcula el valor de cada panel para que queden parecidos entre sí. Otro clic los deja como estaban. Puedes cambiar los nits y la calidez de cada modo, o encender la noche por horario.
+One click changes every monitor. Moni Quick works out the value for each panel so they look alike. Another click puts them back as they were. You can change the nits and warmth of each mode, or schedule the night one.
 
-## ¿Qué hace?
+## What does it do?
 | | |
 |---|---|
-| **Detección propia** | Le pregunta a cada monitor qué admite y muestra solo eso |
-| **Todos a la vez** | Mueve el brillo de todos y conserva la diferencia entre ellos |
-| **Perfiles** | Guarda tus valores con nombre y aplícalos con un atajo |
-| **Pantalla** | Resolución y frecuencia por monitor. Si no confirmas en 15 segundos, vuelve sola |
-| **Crosshair** | Forma, color, tamaño y posición, o tu propia imagen |
-| **Portátiles** | También controla el brillo de la pantalla integrada |
-| **Apariencia** | Negro OLED o Cristal, con el color que quieras |
+| **Its own detection** | Asks each monitor what it supports and shows only that |
+| **All at once** | Moves the brightness of all of them and keeps the difference between them |
+| **Profiles** | Save your values with a name and apply them with a shortcut |
+| **Display** | Resolution and refresh rate per monitor. If you don't confirm within 15 seconds, it goes back |
+| **Crosshair** | Shape, color, size and position, or your own image |
+| **Languages** | English and Spanish. Change it in Settings |
+| **Laptops** | Controls the brightness of the built-in display too |
+| **Appearance** | OLED Black or Glass, in any color |
 
 <details>
-<summary><b>Atajos de teclado</b></summary>
+<summary><b>Keyboard shortcuts</b></summary>
 
-| Atajo | Acción |
+| Shortcut | Action |
 |---|---|
-| `Ctrl + Alt + D` / `T` / `N` | Día, Trabajo, Noche |
-| `Ctrl + Alt + X` | Mostrar u ocultar el crosshair en pantalla |
-| `Ctrl + Alt + Re Pág` / `Av Pág` | Subir o bajar el brillo de todos |
-| `Ctrl + Alt + F1` a `F9` | Perfiles 1 a 9 |
+| `Ctrl + Alt + D` / `T` / `N` | Day, Work, Night |
+| `Ctrl + Alt + X` | Show or hide the on-screen crosshair |
+| `Ctrl + Alt + Page Up` / `Page Down` | Raise or lower the brightness of all monitors |
+| `Ctrl + Alt + F1` to `F9` | Profiles 1 to 9 |
 
-Menos los de perfiles, todos se cambian en Ajustes.
+All of them can be changed in Settings, except the profile ones.
 </details>
 
-## Crosshair nativo en ASUS ROG
-<img src="docs/nativo.png" alt="Crosshair, temporizador y contador de FPS nativos del monitor" width="75%">
+## Which monitors does it work with?
+**Any brand**, as long as the monitor supports DDC/CI, which most current ones do. Moni Quick asks each one what can be changed and builds the controls from that.
 
-En los ROG compatibles puedes activar el crosshair, el temporizador y el contador de FPS **del propio monitor**. Siguen ahí con el programa cerrado. La forma, el tamaño y el color los fija ASUS.
-
-## ¿Con qué monitores funciona?
-**Con monitores de cualquier marca**, siempre que admitan DDC/CI, que es lo normal en los actuales. Moni Quick le pregunta a cada uno qué se puede cambiar y arma los controles con eso.
-
-Lo creé a partir de los míos, así que estos tres tienen además funciones propias de su modelo:
+I made it starting from my own monitors, so these three also have features specific to their model:
 
 | Monitor | Extras |
 |---|---|
-| ASUS ROG Strix XG249CM | GameVisual, Shadow Boost, crosshair, temporizador y contador de FPS |
-| BenQ MOBIUZ EX240 | Black eQualizer, filtro de luz azul y color por tono |
-| Samsung LS24D300G | Nitidez |
+| ASUS ROG Strix XG249CM | GameVisual, Shadow Boost, crosshair, timer and FPS counter |
+| BenQ MOBIUZ EX240 | Black eQualizer, blue light filter and color by hue |
+| Samsung LS24D300G | Sharpness |
 
-¿Lo probaste en otro? Cuéntame en un [issue](../../issues) qué modelo es y cómo te fue. Con eso puedo agregar sus funciones.
+Tried it on another one? Tell me in an [issue](../../issues) which model it is and how it went. That lets me add its features.
 
-## Preguntas frecuentes
-**¿El crosshair se ve en todos los juegos?**
-El de pantalla se ve en ventana o ventana sin bordes, no en pantalla completa exclusiva.
+## FAQ
+**Does the crosshair show in every game?**
+The on-screen one shows in windowed or borderless mode, not in exclusive fullscreen.
 
-**¿Me pueden banear por usarlo?**
-Moni Quick no toca el juego, pero algunos juegos y torneos prohíben estas ayudas. Revisa sus reglas.
+**Can I get banned for using it?**
+Moni Quick doesn't touch the game, but some games and tournaments forbid this kind of aid. Check their rules.
 
-**¿Los nits son exactos?**
-No, son aproximados. Para afinarlos, escribe el máximo de tu panel en el menú `···` del monitor.
+**Are the nits exact?**
+No, they are approximate. To fine-tune them, type your panel's peak in the monitor's `···` menu.
 
-**¿Qué son las funciones sin identificar?**
-Códigos que tu monitor declara y nadie documenta. Vienen ocultas. Úsalas bajo tu responsabilidad.
+**What are the unidentified features?**
+Codes your monitor lists and nobody documents. They are hidden by default. Use them at your own risk.
 
-**¿Dónde guarda mis datos?**
-En `%APPDATA%\MoniQuick`, en tu PC.
+**Where is my data stored?**
+In `%APPDATA%\MoniQuick`, on your PC.
 
-## ¿Cómo se compila?
-En Linux o WSL:
+## How do I build it?
+On Linux or WSL:
 
 ```bash
 sudo apt install g++-mingw-w64-x86-64
 bash src/build.sh         # MoniQuick.exe
-bash src/build.sh demo    # además Demo.exe, con monitores simulados
+bash src/build.sh demo    # also Demo.exe, with simulated monitors
 ```
 
-El banner y las insignias salen de [`docs/diseno`](docs/diseno).
+The banners and badges come from [`docs/diseno`](docs/diseno).
 
-## Apoya el proyecto
-Hago estas herramientas en mi tiempo libre y las comparto gratis. Si Moni Quick te sirve, puedes invitarme un café: me ayuda y me motiva a seguir creando más.
+## Support the project
+I make these tools in my free time and share them for free. If Moni Quick is useful to you, you can buy me a coffee: it helps and motivates me to keep making more.
 
-<a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Invítame un café en Ko-fi" height="40"></a>
+<a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
-¿Sin café? Una estrella al repositorio o compartirlo con un amigo también ayuda.
+No coffee? A star on the repository or sharing it with a friend helps too.
 
-## Créditos
-La mascota, el banner y el icono son propios. Las fuentes, librerías y proyectos consultados están en [THIRD_PARTY.md](THIRD_PARTY.md), y los cambios de cada versión en el [CHANGELOG](src/CHANGELOG.md).
+## Credits
+The mascot, banners and icon are original. The fonts, libraries and projects consulted are in [THIRD_PARTY.md](THIRD_PARTY.md), and the changes in each version in the [CHANGELOG](src/CHANGELOG.md).
 
-Hecho por [@kconken16](https://github.com/kconken16) con ayuda de Claude. Sin relación con ASUS, BenQ ni Samsung.
+Made by [@kconken16](https://github.com/kconken16) with help from Claude. Not affiliated with ASUS, BenQ or Samsung.

@@ -1,26 +1,28 @@
-# Novedades
+# What's new
+## [2.3.0-beta] - 2026-12-24
+- The app is now in English and Spanish. Starts in English; Spanish can be picked in Settings.
 ## [2.2.0-beta] - 2026-12-24
-- Funciona con los monitores de cualquier equipo: cada uno muestra solo lo que declara, sin tablas de por medio.
-- Los modos Día, Trabajo y Noche se calculan también para monitores desconocidos, a partir de su EDID y del color que tenían.
-- Puedes escribir los nits máximos de tu panel desde el menú ··· para afinar los modos.
-- Brillo de la pantalla de los portátiles.
-- Las funciones sin identificar quedan ocultas en equipos nuevos. Se activan en Ajustes.
+- Works with the monitors of any PC: each one shows only what it says it supports.
+- Day, Work and Night modes are also worked out for unknown monitors, from their EDID and the color they had.
+- You can type your panel's peak nits from the ··· menu to fine-tune the modes.
+- Brightness for laptop displays.
+- Unidentified features stay hidden on new PCs. Turn them on in Settings.
 ## [2.1.0] - 2026-12-24
-- Modo Día, junto a Trabajo y Noche. Cada uno con su brillo, su calidez y su atajo.
-- Resolución y frecuencia de cada monitor desde su tarjeta. Si no confirmas en 15 segundos, vuelve sola a la anterior.
-- Todas las opciones de cada monitor están siempre a la vista, separadas por secciones. Ya no se minimizan.
-- Las barras siguen al mouse sin retraso y las animaciones van al ritmo de la pantalla.
-- Ajustes reordenados: tarjetas alineadas y del mismo tamaño.
-- Versión bajo el nombre. Un clic abre las novedades y la actividad.
+- Day mode, next to Work and Night. Each has its own brightness, warmth and shortcut.
+- Resolution and refresh rate from each monitor's card. If you don't confirm within 15 seconds, it goes back by itself.
+- All options of each monitor are always visible, split into sections.
+- The bars follow the mouse with no delay, and animations run at the display's pace.
+- Settings rearranged: aligned cards of the same size.
+- Version under the name. One click opens what's new and the activity log.
 ## [2.0.0] - 2026-12-24
-- La app pasa a llamarse Moni Quick, con icono propio.
-- Modos Noche y Trabajo: un clic ajusta los tres monitores con valores calculados para cada panel.
-- Crosshair, temporizador y contador de FPS nativos del ASUS en un mismo apartado, con posición.
-- Letra Figtree Light, dibujada por la propia app.
-- Barras, botones e iconos animados.
-- Más ajustes: atajos editables, noche automática, bandeja y ahorro en segundo plano.
+- The app is now called Moni Quick, with its own icon.
+- Night and Work modes: one click sets every monitor, with values worked out for each panel.
+- The ASUS native crosshair, timer and FPS counter in one place, with position.
+- Figtree Light font, drawn by the app itself.
+- Animated bars, buttons and icons.
+- More settings: editable shortcuts, automatic night, tray and background saver.
 ## [1.0.0] - 2026-12-24
-- Primera versión, con el nombre Monitores.
-- Brillo, contraste, color, entrada y funciones propias de cada modelo por DDC/CI.
-- Control de todos a la vez, perfiles con nombre y crosshair en pantalla.
-- Temas Negro OLED y Cristal.
+- First version, called Monitores.
+- Brightness, contrast, color, input and model-specific features over DDC/CI.
+- Control everything at once, named profiles and on-screen crosshair.
+- OLED Black and Glass themes.

@@ -104,7 +104,7 @@ inline std::vector<std::shared_ptr<Mon>> enumerate() {
                 DISPLAYCONFIG_SOURCE_DEVICE_NAME s{}; s.header = {DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, sizeof s, pa[i].sourceInfo.adapterId, pa[i].sourceInfo.id};
                 if (DisplayConfigGetDeviceInfo(&t.header) || DisplayConfigGetDeviceInfo(&s.header)) continue;
                 for (auto& m : out) if (m->dev == s.viewGdiDeviceName) { if (t.monitorFriendlyDeviceName[0]) m->name = t.monitorFriendlyDeviceName; UINT32 o = (UINT32)t.outputTechnology;
-                    if (o == 0x80000000u || o == 6 || o == 11 || o == 13) { HANDLE l = CreateFileW(L"\\\\.\\LCD", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr); if (!t.monitorFriendlyDeviceName[0]) m->name = L"Pantalla del portátil"; Val v; if (l != INVALID_HANDLE_VALUE && lcdGet(l, v)) { if (m->phys) DestroyPhysicalMonitor(m->phys); m->phys = l; m->internal = true; } else if (l != INVALID_HANDLE_VALUE) CloseHandle(l); } }
+                    if (o == 0x80000000u || o == 6 || o == 11 || o == 13) { HANDLE l = CreateFileW(L"\\\\.\\LCD", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr); if (!t.monitorFriendlyDeviceName[0]) m->name = TR(L"Pantalla del portátil"); Val v; if (l != INVALID_HANDLE_VALUE && lcdGet(l, v)) { if (m->phys) DestroyPhysicalMonitor(m->phys); m->phys = l; m->internal = true; } else if (l != INVALID_HANDLE_VALUE) CloseHandle(l); } }
             }
     }
     return out;
