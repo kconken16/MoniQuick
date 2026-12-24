@@ -16,8 +16,8 @@ Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` p
 > [!WARNING]
 > Moni Quick está en beta. Puede tener errores. Si algo falla, abre un [issue](../../issues) con el modelo de tu monitor.
 
-## ¿Cómo se instala?
-No se instala:
+## Cómo usarlo
+No hace falta instalar nada. Solo descárgalo y ábrelo:
 
 1. Descarga `MoniQuick.exe` desde [Releases](../../releases).
 2. Ábrelo. Tus monitores aparecen solos. Se abre en inglés; para español: **Settings > Language**.
