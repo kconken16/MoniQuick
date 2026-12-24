@@ -141,6 +141,9 @@ No, they are approximate. To fine-tune them, type your panel's peak in the monit
 **What are the unidentified features?**
 Codes your monitor lists and nobody documents. They are hidden by default. Use them at your own risk.
 
+**Does it use the internet?**
+No. It only opens your browser if you choose to report a problem.
+
 **Where is my data stored?**
 In `%APPDATA%\MoniQuick`, on your PC.
 
