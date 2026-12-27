@@ -1,4 +1,13 @@
 # Novedades
+## [2.4.0-beta] - 2026-12-27
+- Diseño nuevo, sin cajas ni botones iguales: cada monitor es una pantalla que se enciende según su brillo.
+- Arrastra la pantalla hacia arriba o abajo para cambiar el brillo, o escribe el número.
+- Sol, maleta y luna para los modos, y cada pantalla muestra el lugar que ocupa entre las demás.
+- Barras con onda, como las del reproductor de Android: corre mientras cambias el valor. Los números cuentan, la raya de lo elegido viaja de una opción a otra y los interruptores se encienden como una pantalla.
+- Modos, pestañas y opciones son texto: lo activo se ilumina. Deslizadores, listas e interruptores nuevos a juego.
+## [2.3.1-beta] - 2026-12-24
+- Crosshair nativo: Centrar usa el punto correcto, y puedes moverlo de 1 en 1 píxel o fijar tu propio centro.
+- Se puede mover por toda la pantalla, no solo cerca del centro.
 ## [2.3.0-beta] - 2026-12-24
 - Programa en inglés y en español. Eliges el idioma la primera vez que lo abres y puedes cambiarlo en Ajustes.
 - Entrada de video (HDMI, DisplayPort, USB-C, VGA) junto a la resolución de cada monitor, y un botón para cambiarlas todas a la vez.

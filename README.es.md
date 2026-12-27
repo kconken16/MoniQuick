@@ -2,12 +2,12 @@
 
 [English](README.md) · **Español**
 
-<img src="docs/banner-es.png" alt="Moni Quick 2.3 beta. Todos tus monitores, desde un solo programa." width="100%">
+<img src="docs/banner-es.png" alt="Moni Quick 2.4 beta. Todos tus monitores, desde un solo programa." width="100%">
 
 **Brillo, color, resolución, crosshair y entrada de video de todos tus monitores en un solo programa.**<br>
 Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` para Windows, sin instalar nada.
 
-<img src="docs/b-version-es.svg" alt="versión 2.3.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 0.8 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="no usa internet">
+<img src="docs/b-version-es.svg" alt="versión 2.4.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 0.9 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="no usa internet">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi-es.svg" alt="Invítame un café en Ko-fi" height="40"></a>
 
@@ -84,6 +84,7 @@ Un clic y todos los monitores cambian. Moni Quick calcula el valor de cada panel
 | | |
 |---|---|
 | **Detección propia** | Le pregunta a cada monitor qué admite y muestra solo eso |
+| **Pantallas encendidas** | Cada monitor se ilumina en el programa con su brillo real. Arrástralo arriba o abajo, usa su barra o escribe el número |
 | **Todos a la vez** | Mueve el brillo de todos y conserva la diferencia entre ellos |
 | **Perfiles** | Guarda tus valores con nombre y aplícalos con un atajo |
 | **Pantalla** | Resolución y frecuencia por monitor. Si no confirmas en 15 segundos, vuelve sola |

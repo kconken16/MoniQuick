@@ -136,7 +136,7 @@ inline std::map<int, std::vector<int>> parseCaps(const std::string& s) {
 
 inline void worker(std::shared_ptr<Mon> m) {
     Lcd = m->internal; using clk = std::chrono::steady_clock; using ms = std::chrono::milliseconds;
-    std::map<int,int> verify; auto quiet = clk::now(); bool full = false, any = false, osd = false;
+    std::map<int,int> verify; auto quiet = clk::now(); bool full = false, any = false; int osd = 0; auto osdAt = clk::now();
     // El monitor puede volver solo a la entrada anterior si en la nueva no hay senal: se relee varias veces tras cada cambio
     static const int LOOK[] = {2, 4, 6, 9, 13, 18, 25, 35, 50}; const size_t NLOOK = sizeof LOOK / sizeof *LOOK; size_t look = NLOOK; auto since = clk::now();
     // Vacia lo pendiente; las lecturas largas la llaman entre medias para que el control responda siempre
@@ -147,7 +147,7 @@ inline void worker(std::shared_ptr<Mon> m) {
             if (!ok) { post(m, K_FAIL, p.first); quiet = clk::now(); continue; }
             if (p.first == 0x60) { look = 0; since = clk::now(); }
             if (!isAction(p.first)) verify[p.first] = p.second;
-            if (p.first == 0xEC || p.first == 0xEE || p.first == 0xF6) osd = true;      // cambian que posicion se puede mover
+            if (p.first == 0xEC || p.first == 0xEE || p.first == 0xF6) { osd = 2; osdAt = clk::now() + ms(600); }      // cambian que posicion se puede mover
             if (changesOthers(p.first)) { full = true; Sleep(isAction(p.first) ? 1500 : 350); } else Sleep(20);
             quiet = clk::now();
         }
@@ -171,7 +171,7 @@ inline void worker(std::shared_ptr<Mon> m) {
         int rd = -1;
         { std::unique_lock<std::mutex> l(m->mx);
           auto wake = [&] { return m->stop || !m->pending.empty() || !m->reads.empty(); };
-          if (verify.empty() && !full) { if (look < NLOOK) m->cv.wait_until(l, since + ms(LOOK[look] * 1000), wake); else m->cv.wait(l, wake); } else m->cv.wait_until(l, quiet + ms(600), [&] { return m->stop || !m->pending.empty(); });
+          if (verify.empty() && !full && osd) m->cv.wait_until(l, osdAt, wake); else if (verify.empty() && !full) { if (look < NLOOK) m->cv.wait_until(l, since + ms(LOOK[look] * 1000), wake); else m->cv.wait(l, wake); } else m->cv.wait_until(l, quiet + ms(600), [&] { return m->stop || !m->pending.empty(); });
           if (m->stop) break;
           if (m->pending.empty() && verify.empty() && !full && !m->reads.empty()) { rd = m->reads.front(); m->reads.pop_front(); } }
         drain();
@@ -180,7 +180,8 @@ inline void worker(std::shared_ptr<Mon> m) {
             for (auto& [c, want] : chk) { Val v; if (!get(m->phys, c, v, m->lists.count(c) > 0) || m->busy(c)) continue; post(m, v.cur == want || (Lcd && abs(v.cur - want) <= 10) ? K_OK : K_MISMATCH, c, v); drain(); }
             
         }
-        if (osd && verify.empty()) { osd = false; std::lock_guard<std::mutex> l(m->mx); for (int c : m->codes) if (c == 0xEC || c == 0xEE || c == 0xF6 || (c >= 0x95 && c <= 0x98)) m->reads.push_back(c); }
+        if (osd && verify.empty() && clk::now() >= osdAt) { osd--; osdAt = clk::now() + ms(2500);      // dos lecturas: algunos tardan en dar la posicion
+            std::lock_guard<std::mutex> l(m->mx); for (int c : m->codes) if (c == 0xEC || c == 0xEE || c == 0xF6 || (c >= 0x95 && c <= 0x98)) m->reads.push_back(c); }
         if (full && clk::now() >= quiet + ms(600)) { full = false; m->refresh(); }
         if (look < NLOOK && clk::now() >= since + ms(LOOK[look] * 1000)) { look++; if (verify.empty()) read(0x60); }
         if (rd >= 0) read(rd);

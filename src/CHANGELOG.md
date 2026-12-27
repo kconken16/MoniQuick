@@ -1,4 +1,13 @@
 # What's new
+## [2.4.0-beta] - 2026-12-27
+- New look, without boxes or look-alike buttons: each monitor is a screen that lights up with its brightness.
+- Drag the screen up or down to change brightness, or type the number.
+- Sun, briefcase and moon for the modes, and each screen shows where it sits among the others.
+- Wavy bars, like the Android media player: they flow while you change a value. Numbers count up, the underline slides from one option to the next, and switches turn on like a screen.
+- Modes, tabs and options are plain words: the active one lights up. New sliders, lists and switches to match.
+## [2.3.1-beta] - 2026-12-24
+- Native crosshair: Center now uses the right spot, and you can move it 1 pixel at a time or set your own center.
+- It can be moved across the whole screen, not just near the center.
 ## [2.3.0-beta] - 2026-12-24
 - The app is now in English and Spanish. You choose the language the first time you open it, and can change it in Settings.
 - Video input (HDMI, DisplayPort, USB-C, VGA) next to the resolution of each monitor, and a button to switch all of them at once.

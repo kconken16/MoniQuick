@@ -36,7 +36,7 @@ body{{width:1600px;height:820px;background:#ffc9bb;color:#1f0d10}}
 .s{{margin-top:34px;font:600 35px/1.25 F;letter-spacing:-.01em;color:#4a1c21}}
 .b{{display:inline-block;margin-top:34px;background:#1f0d10;color:#ffc9bb;font:800 34px/1 F;padding:15px 24px 17px;border-radius:18px}}
 </style><div class="p"></div><div class="m">{mascota("feliz", True)}</div><div class="v"><img src="../monitores{S}.png"></div><div class="q" style="left:296px;top:326px">{PATA}</div><div class="q" style="left:596px;top:310px">{PATA}</div>
-<div class="t"><h1>Moni<br><i>Quick</i></h1><p class="s">{X["lema"]}</p><span class="b">2.3 beta</span></div>'''
+<div class="t"><h1>Moni<br><i>Quick</i></h1><p class="s">{X["lema"]}</p><span class="b">2.4 beta</span></div>'''
 
     def modo(cls, animo, nombre, nits, txt): return f'<section class="{cls}"><div class="m">{mascota(animo)}</div><h2>{nombre}</h2><b>{nits} nits</b><p>{txt}</p></section>'
     modos = f'''<!doctype html><meta charset="utf-8"><title>{X["modos"]}</title><style>{CSS}
@@ -72,11 +72,11 @@ TEXTOS = {
     "": dict(lema="All your monitors,<br>in a single app.", modos="Modes", dia=("Day", 200, "Bright, with neutral color."), trabajo=("Work", 120, "Easy on the eyes for hours of reading."), noche=("Night", 50, "Dim and warm, with less blue light."),
         oled="OLED<br><i>Black</i>", oled_t="A pure black background for OLED screens and dark rooms.", cristal="Glass", cristal_t="See-through, with your wallpaper blurred behind it. You choose how much shows.",
         nat="The crosshair lives in your monitor.", nat_t="Pick its style and position from your PC. Close Moni Quick and it stays there.", nat_n="For ASUS ROG monitors with a built-in crosshair",
-        ins=(("b-version", "tag", "version", "2.3.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 and 11"), ("b-peso", "peso", "one .exe", "0.8 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "not used")), kofi="Buy me a coffee", kofi_a="Buy me a coffee on Ko-fi"),
+        ins=(("b-version", "tag", "version", "2.4.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 and 11"), ("b-peso", "peso", "one .exe", "0.9 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "not used")), kofi="Buy me a coffee", kofi_a="Buy me a coffee on Ko-fi"),
     "-es": dict(lema="Todos tus monitores,<br>desde un solo programa.", modos="Modos", dia=("Día", 200, "Brillante y con el color neutro."), trabajo=("Trabajo", 120, "Cómodo para pasar horas leyendo."), noche=("Noche", 50, "Tenue y cálido, menos luz azul."),
         oled="Negro<br><i>OLED</i>", oled_t="Fondo negro puro, para pantallas OLED y cuartos oscuros.", cristal="Cristal", cristal_t="Transparente, con tu fondo desenfocado detrás. Tú eliges cuánto se ve.",
         nat="El crosshair vive<br>en tu propio<br>monitor.", nat_t="Elige su estilo y su posición desde la PC. Cierras Moni Quick y sigue ahí.", nat_n="Para monitores ASUS ROG con crosshair integrado",
-        ins=(("b-version", "tag", "versión", "2.3.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 y 11"), ("b-peso", "peso", "un .exe", "0.8 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "no usa")), kofi="Invítame un café", kofi_a="Invítame un café en Ko-fi")}
+        ins=(("b-version", "tag", "versión", "2.4.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 y 11"), ("b-peso", "peso", "un .exe", "0.9 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "no usa")), kofi="Invítame un café", kofi_a="Invítame un café en Ko-fi")}
 
 ICO = {"win": '<path d="M9 9h5v5H9zM15 9h5v5h-5zM9 15h5v5H9zM15 15h5v5h-5z" fill="#fff"/>', "tag": '<path d="M9 9h6l6 6-6 6-6-6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.2" fill="#fff"/>',
        "peso": '<path d="M14.500 8v9m-4-3.500 4 4 4-4M9 21h11" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>', "cod": '<path d="M12 10l-4 4.500 4 4.500M17 10l4 4.500-4 4.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',

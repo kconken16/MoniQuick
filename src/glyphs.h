@@ -57,3 +57,15 @@ inline void rasterLine(const Canvas& c, float x1, float y1, float x2, float y2, 
     float r = w / 2, dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy; int a = std::max(c.cl, (int)floorf(std::min(x1, x2) - r - 1)), b = std::min(c.cr, (int)ceilf(std::max(x1, x2) + r + 1)), t = std::max(c.ct, (int)floorf(std::min(y1, y2) - r - 1)), e = std::min(c.cb, (int)ceilf(std::max(y1, y2) + r + 1)); uint32_t A0 = col >> 24;
     for (int j = t; j < e; j++) for (int i = a; i < b; i++) { float px = i + .5f - x1, py = j + .5f - y1, k = L > 0 ? std::max(0.f, std::min(1.f, (px * dx + py * dy) / L)) : 0, ex = px - k * dx, ey = py - k * dy, v = r + .5f - sqrtf(ex * ex + ey * ey); if (v <= 0) continue; if (v > 1) v = 1; uint32_t A = (uint32_t)(A0 * v + .5f), n = 255 - A; uint8_t* d = c.bits + ((size_t)j * c.w + i) * 4; for (int s = 0; s < 3; s++) d[s] = (uint8_t)((((col >> (8 * s)) & 255) * A + d[s] * n + 127) / 255); d[3] = (uint8_t)((255 * A + d[3] * n + 127) / 255); }
 }
+// Onda de x1 a x2 con puntas redondas. amp: altura, len: largo de cada onda, ph: fase, w: grosor. Nace plana a la izquierda
+inline void rasterWave(const Canvas& c, float x1, float x2, float cy, float amp, float len, float ph, float w, uint32_t col) {
+    float r = w / 2, k = 6.2831853f / len; auto Y = [&](float x) { float f = std::min(1.f, std::min(x - x1, x2 - x) / (len * .35f)); return cy + amp * std::max(0.f, f) * sinf(k * (x - x1) - ph); };
+    int a = std::max(c.cl, (int)floorf(x1 - r - 1)), b = std::min(c.cr, (int)ceilf(x2 + r + 1)), t = std::max(c.ct, (int)floorf(cy - amp - r - 1)), e = std::min(c.cb, (int)ceilf(cy + amp + r + 1)); if (x2 <= x1) return;
+    for (int i = a; i < b; i++) { float px = i + .5f, q = std::max(x1, std::min(x2, px)), y = Y(q), m = (Y(std::min(x2, q + .5f)) - Y(std::max(x1, q - .5f))), n1 = 1 / sqrtf(1 + m * m), out = fabsf(px - q);
+        for (int j = t; j < e; j++) { float dy = fabsf(j + .5f - y) * n1, v = r + .5f - (out > 0 ? hypotf(out, dy) : dy); if (v <= 0) continue; if (v > 1) v = 1; uint32_t A = (uint32_t)((col >> 24) * v + .5f), n = 255 - A; uint8_t* d = c.bits + ((size_t)j * c.w + i) * 4; for (int s = 0; s < 3; s++) d[s] = (uint8_t)((((col >> (8 * s)) & 255) * A + d[s] * n + 127) / 255); d[3] = (uint8_t)((255 * A + d[3] * n + 127) / 255); } }
+}
+// Luna: el circulo (x, y, r) menos el circulo (x2, y2, r2)
+inline void rasterMoon(const Canvas& c, float x, float y, float r, float x2, float y2, float r2, uint32_t col) {
+    int a = std::max(c.cl, (int)floorf(x - r - 1)), b = std::min(c.cr, (int)ceilf(x + r + 1)), t = std::max(c.ct, (int)floorf(y - r - 1)), e = std::min(c.cb, (int)ceilf(y + r + 1));
+    for (int j = t; j < e; j++) for (int i = a; i < b; i++) { float px = i + .5f, py = j + .5f, v = std::min(r + .5f - hypotf(px - x, py - y), hypotf(px - x2, py - y2) - r2 + .5f); if (v <= 0) continue; if (v > 1) v = 1; uint32_t A = (uint32_t)((col >> 24) * v + .5f), n = 255 - A; uint8_t* d = c.bits + ((size_t)j * c.w + i) * 4; for (int s = 0; s < 3; s++) d[s] = (uint8_t)((((col >> (8 * s)) & 255) * A + d[s] * n + 127) / 255); d[3] = (uint8_t)((255 * A + d[3] * n + 127) / 255); }
+}

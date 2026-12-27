@@ -2,12 +2,12 @@
 
 **English** · [Español](README.es.md)
 
-<img src="docs/banner.png" alt="Moni Quick 2.3 beta. All your monitors, in a single app." width="100%">
+<img src="docs/banner.png" alt="Moni Quick 2.4 beta. All your monitors, in a single app." width="100%">
 
 **Brightness, color, resolution, crosshair and video input for all your monitors in a single app.**<br>
 Works with monitors of any brand that support DDC/CI. One `.exe` for Windows, nothing to install.
 
-<img src="docs/b-version.svg" alt="version 2.3.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 0.8 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
+<img src="docs/b-version.svg" alt="version 2.4.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 0.9 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
@@ -84,6 +84,7 @@ One click changes every monitor. Moni Quick works out the value for each panel s
 | | |
 |---|---|
 | **Its own detection** | Asks each monitor what it supports and shows only that |
+| **Lit screens** | Each monitor lights up in the app with its real brightness. Drag it up or down, use its bar or type the number |
 | **All at once** | Moves the brightness of all of them and keeps the difference between them |
 | **Profiles** | Save your values with a name and apply them with a shortcut |
 | **Display** | Resolution and refresh rate per monitor. If you don't confirm within 15 seconds, it goes back |

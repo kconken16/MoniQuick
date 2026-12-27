@@ -23,7 +23,7 @@ namespace gp = Gdiplus;
 using std::wstring; using MonP = std::shared_ptr<Mon>;
 
 static const wchar_t* APP = L"Moni Quick";
-static const wchar_t* VERSION = L"2.3.0-beta";
+static const wchar_t* VERSION = L"2.4.0-beta";
 static const wchar_t* CLS = L"MoniQuick_Main";
 enum { WM_TRAY = WM_APP + 2, TM_REBUILD = 1, TM_NOTICE, TM_TOP, TM_SAVE, TM_ANIM, TM_NIGHT, HK_BASE = 50, HK_PROFILE = 100 };
 
@@ -65,13 +65,13 @@ static void applyTheme() {
     T.acc = C(T.accent); float lum = (0.299f*T.acc.GetR() + 0.587f*T.acc.GetG() + 0.114f*T.acc.GetB()) / 255; T.onAcc = lum > 0.55f ? C(0xFF0A0F0C) : C(0xFFFFFFFF);
     T.warn = C(0xFFF5B74A); T.bad = C(0xFFFF7B8F);
     if (T.glass) {
-        float k = T.see / 100.f; T.bg = alpha(C(0xFF07080B), (int)lroundf((0.78f + (0.03f - 0.78f) * k) * 255));
+        float k = T.see / 100.f; T.bg = alpha(C(0xFF07080B), (int)lroundf((0.86f - 0.58f * k) * 255));
         T.card = alpha(C(0xFF101216), (int)lroundf((0.90f - 0.35f * k) * 255)); T.card2 = C(0x1CFFFFFF); T.border = C(0x1FFFFFFF); T.edge = C(0x52FFFFFF);
         T.text = C(0xFFFFFFFF); T.muted = C(0xE6FFFFFF); T.faint = C(0xB8FFFFFF); T.off = C(0x47FFFFFF); T.seg = C(0x40FFFFFF); T.hover = C(0x24FFFFFF);
         T.ink = mix(T.acc, C(0xFFFFFFFF), 0.5f); T.tint = alpha(T.acc, 0x52);
     } else {
-        T.bg = C(0xFF000000); T.card = C(0xFF101114); T.card2 = C(0xFF1A1C20); T.border = T.edge = C(0xFF1C1E23); T.text = C(0xFFF2F2F4); T.muted = C(0xFFBCC1CA); T.faint = C(0xFF979DA8);
-        T.off = C(0xFF33373E); T.seg = C(0xFF31353C); T.hover = C(0xFF15171A); T.ink = T.acc; T.tint = mix(T.card, T.acc, 0.16f);
+        T.bg = C(0xFF000000); T.card = C(0xFF101114); T.card2 = C(0xFF1A1C20); T.border = T.edge = C(0xFF26231F); T.text = C(0xFFFFF1DC); T.muted = C(0xFFA89F92); T.faint = C(0xFF8A8276);
+        T.off = C(0xFF35312B); T.seg = C(0xFF35312B); T.hover = C(0xFF1B1916); T.ink = T.acc; T.tint = mix(T.card, T.acc, 0.16f);
     }
 }
 static void applyGlass() {      // mismo metodo que Zenit: desenfoque simple de Windows, el tinte lo pinta la app
@@ -289,9 +289,9 @@ static bool pickColor(DWORD& rgb) { static COLORREF cust[16]; CHOOSECOLORW c{}; 
 static bool autostart() { HKEY k; bool r = false; if (!RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_READ, &k)) { r = !RegQueryValueExW(k, L"MoniQuick", nullptr, nullptr, nullptr, nullptr); RegCloseKey(k); } return r; }
 static void setAuto(bool on) { HKEY k; if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_WRITE, &k)) return; if (on) { wchar_t p[MAX_PATH]; GetModuleFileNameW(nullptr, p, MAX_PATH); wstring c = L"\"" + wstring(p) + L"\" --tray"; RegSetValueExW(k, L"MoniQuick", 0, REG_SZ, (BYTE*)c.c_str(), (DWORD)(c.size() + 1) * 2); } else RegDeleteValueW(k, L"MoniQuick"); RegCloseKey(k); }
 // ---------- interfaz en modo inmediato: cada pintado crea la lista de zonas con las que se interactua ----------
-struct Item { wstring key; RECT r{}; bool slider = false; RECT track{}; float lo = 0, hi = 100, v = 0; std::function<void(float)> set; std::function<void()> click, right; bool scrolls = true; RECT num{}; };
-static std::vector<Item> Items; static wstring Hot, Drag, Focus; static bool ShowFocus = false, NoDraw = false, Moving = false; static float Dt = 0;
-static gp::Graphics* G; static Canvas CV; static FontFace FLight, FReg, FMed; static RECT Clip;
+struct Item { wstring key; RECT r{}; bool slider = false; RECT track{}; float lo = 0, hi = 100, v = 0; std::function<void(float)> set; std::function<void()> click, right; bool scrolls = true; RECT num{}; bool vert = false; };
+static std::vector<Item> Items; static wstring Hot, Drag, Focus; static int DragY = 0; static float DragV = 0; static bool ShowFocus = false, NoDraw = false, Moving = false; static float Dt = 0;
+static gp::Graphics* G; static Canvas CV; static FontFace FLight, FReg, FMed, FBlack; static RECT Clip;
 static wstring I2(int v) { return std::to_wstring(v); }
 // Animaciones: solo hay temporizador mientras algo se mueve; en reposo no se ejecuta nada
 static std::unordered_map<wstring, float> An;
@@ -299,11 +299,16 @@ static float anim(const wstring& k, float to, float rate = 28) {
     auto it = An.find(k); if (it == An.end()) { An[k] = to; return to; } if (!T.anim) return it->second = to; if (NoDraw) return it->second;
     if (rate > 500) return it->second = to; float d = to - it->second; if (fabsf(d) < 0.003f) return it->second = to; it->second += d * (1 - expf(-rate * Dt)); Moving = true; return it->second;
 }
+// Como anim, pero con rebote: se pasa un poco y vuelve
+static float spring(const wstring& k, float to, float eps = .003f) {
+    static std::unordered_map<wstring, float> V; auto it = An.find(k); if (it == An.end()) { An[k] = to; V[k] = 0; return to; } float& v = V[k]; if (!T.anim) { v = 0; return it->second = to; } if (NoDraw) return it->second;
+    if (fabsf(to - it->second) < eps && fabsf(v) < eps * 20) { v = 0; return it->second = to; } for (int i = 0; i < 6; i++) { float d = Dt / 6; v += (300 * (to - it->second) - 24 * v) * d; it->second += v * d; } Moving = true; return it->second;
+}
+static float dip(float p) { return sinf(std::clamp(p, 0.f, 1.f) * 3.1416f); }      // pulsacion: baja y vuelve
 static void flash(const wstring& k) { if (T.anim) An[k + L"!"] = 1; }
 static bool hot(const wstring& k) { return Hot == k && Drag.empty(); }
-static float hov(const wstring& k) { return anim(k + L"~", hot(k) || Drag == k ? 1.f : 0.f, 30); }
+static float hov(const wstring& k) { return anim(k + L"~", hot(k) || Drag == k ? 1.f : 0.f, 18); }
 static Col fade(Col a, Col b, float t) { auto f = [&](int x, int y) { return (BYTE)lroundf(x + (y - x) * t); }; return Col(f(a.GetA(), b.GetA()), f(a.GetR(), b.GetR()), f(a.GetG(), b.GetG()), f(a.GetB(), b.GetB())); }
-static Col white(int a) { return Col((BYTE)a, 255, 255, 255); }
 static void shape(gp::GraphicsPath& p, float x, float y, float w, float h, float rad) { float d = min(rad * 2, min(w, h)); if (d < 1) { p.AddRectangle(gp::RectF(x, y, w, h)); return; } p.AddArc(x, y, d, d, 180, 90); p.AddArc(x + w - d, y, d, d, 270, 90); p.AddArc(x + w - d, y + h - d, d, d, 0, 90); p.AddArc(x, y + h - d, d, d, 90, 90); p.CloseFigure(); }
 static bool GpUsed = false;      // solo hay que esperar a GDI+ si dibujo algo antes
 static bool away(float y, float h) { return NoDraw || y >= CV.cb || y + h <= CV.ct; }      // fuera de la vista: no se dibuja
@@ -313,10 +318,9 @@ static void rrectf(float x, float y, float w, float h, float rad, const Col* fil
     if (away(y, h) || w <= 0 || h <= 0) return; sync(); if (fill) rasterRR(CV, x, y, w, h, rad, fill->GetValue(), 0, 0, 0); if (line) rasterRR(CV, x, y, w, h, rad, line->GetValue(), 0, 0, lw);
 }
 static void rrect(RECT r, float rad, const Col* fill, const Col* line = nullptr) { rrectf((float)r.left, (float)r.top, (float)(r.right - r.left), (float)(r.bottom - r.top), rad, fill, line); }
-static void gradient(float x, float y, float w, float h, float rad, Col a, Col b, bool vertical) { if (away(y, h) || w <= 0 || h <= 0) return; sync(); rasterRR(CV, x, y, w, h, rad, a.GetValue(), b.GetValue(), vertical ? 2 : 1, 0); }
-static FontFace& face(bool bold) { return bold ? FMed : T.weight ? FReg : FLight; }
-static int width(const wstring& s, float px, bool bold = false) { return (int)ceilf(face(bold).width(s, px * K)); }
-static void text(const wstring& s0, RECT r, float px, Col c, bool bold = false, int al = 0, const RECT* only = nullptr) {      // al: 0 izquierda, 1 centro, 2 derecha
+static FontFace& face(int b) { return b > 1 ? FBlack : b ? FMed : T.weight ? FReg : FLight; }
+static int width(const wstring& s, float px, int bold = 0) { return (int)ceilf(face(bold).width(s, px * K)); }
+static void text(const wstring& s0, RECT r, float px, Col c, int bold = 0, int al = 0, const RECT* only = nullptr) {      // al: 0 izquierda, 1 centro, 2 derecha
     if (s0.empty() || away((float)r.top, (float)(r.bottom - r.top))) return; FontFace& f = face(bold); float p = px * K, w = f.width(s0, p), room = (float)(r.right - r.left); wstring s = s0;
     if (w > room + 1) { while (s.size() > 1 && f.width(s + L"…", p) > room) s.pop_back(); s += L"…"; w = f.width(s, p); }
     sync(); Canvas c2 = CV; if (only) { c2.cl = max(c2.cl, (int)only->left); c2.cr = min(c2.cr, (int)only->right); }
@@ -328,10 +332,12 @@ static void ring(const wstring& k, RECT r, float rad) { if (ShowFocus && Focus =
 static void dot(float cx, float cy, float r, Col c) { rrectf(cx - r, cy - r, 2 * r, 2 * r, r, &c); }
 static void circle(float cx, float cy, float r, Col c, float w) { rrectf(cx - r - w / 2, cy - r - w / 2, 2 * r + w, 2 * r + w, r + w / 2, nullptr, &c, w); }
 static void line(float x1, float y1, float x2, float y2, Col c, float w) { if (away(min(y1, y2) - w, fabsf(y2 - y1) + 2 * w)) return; sync(); rasterLine(CV, x1, y1, x2, y2, c.GetValue(), w); }
-enum Icon { I_NONE, I_SUN, I_CONTRAST, I_MOON, I_CASE, I_PLUS, I_UNDO, I_CROSS, I_GEAR, I_SCREEN, I_CLOCK, I_DAY };
+enum Icon { I_NONE, I_SUN, I_CONTRAST, I_MOON, I_CASE, I_PLUS, I_UNDO, I_CROSS, I_GEAR, I_SCREEN, I_CLOCK, I_DAY, I_DOTS, I_PIC };
 static void icon(int ic, float cx, float cy, float r, Col c, float t = 1) {      // t: valor 0..1, mueve el dibujo
     if (ic == I_NONE || away(cy - r, 2 * r)) return; float w = 1.6f * K;
     if (ic == I_DAY) { ic = I_SUN; t = .75f; }
+    if (ic == I_PIC) { rrectf(cx - r * .85f, cy - r * .7f, r * 1.7f, r * 1.4f, r * .2f, nullptr, &c, w); dot(cx - r * .35f, cy - r * .25f, r * .17f, c); line(cx - r * .55f, cy + r * .4f, cx - r * .1f, cy, c, w); line(cx - r * .1f, cy, cx + r * .12f, cy + r * .2f, c, w); line(cx + r * .12f, cy + r * .2f, cx + r * .35f, cy - r * .1f, c, w); line(cx + r * .35f, cy - r * .1f, cx + r * .6f, cy + r * .2f, c, w); return; }
+    if (ic == I_DOTS) { Col q[] = {C(0xFFFF6B5E), C(0xFF55D98A), C(0xFF6E9BFF)}; for (int i = 0; i < 3; i++) dot(cx + (i == 0 ? 0 : i == 1 ? -r * .5f : r * .5f), cy + (i == 0 ? -r * .45f : r * .4f), r * .42f, q[i]); return; }
     if (ic == I_SUN) { dot(cx, cy, r * (.34f + .12f * t), c); float a0 = t * .9f; for (int i = 0; i < 8; i++) { float a = a0 + i * .7854f, r1 = r * .66f, r2 = r * (.72f + .30f * t); line(cx + cosf(a) * r1, cy + sinf(a) * r1, cx + cosf(a) * r2, cy + sinf(a) * r2, c, w); } }
     else if (ic == I_CONTRAST) { float q = r * .78f; circle(cx, cy, q, c, w); gp::SolidBrush b(c); gdi()->FillPie(&b, cx - q, cy - q, 2 * q, 2 * q, -90 + 180 * t, 180.f); }
     else if (ic == I_MOON) { gp::PointF p[34]; float q = r * .82f, ox = q * .48f, oy = -q * .36f; float d = sqrtf(ox * ox + oy * oy), q2 = q * .82f, base = atan2f(oy, ox); float a = acosf(std::clamp((q * q + d * d - q2 * q2) / (2 * q * d), -1.f, 1.f)), b = acosf(std::clamp((q2 * q2 + d * d - q * q) / (2 * q2 * d), -1.f, 1.f)); for (int i = 0; i < 17; i++) { float s = base + a + (6.2832f - 2 * a) * i / 16; p[i] = {cx + cosf(s) * q, cy + sinf(s) * q}; } for (int i = 0; i < 17; i++) { float s = base + 3.1416f + b - 2 * b * i / 16; s = base - 3.1416f + b - 2 * b * i / 16; p[17 + i] = {cx + ox + cosf(s) * q2, cy + oy + sinf(s) * q2}; } gp::SolidBrush br(c); gdi()->FillPolygon(&br, p, 34); }
@@ -343,72 +349,77 @@ static void icon(int ic, float cx, float cy, float r, Col c, float t = 1) {     
     else if (ic == I_CLOCK) { float q = r * .8f; circle(cx, cy, q, c, w); line(cx, cy, cx, cy - q * .55f, c, w); line(cx, cy, cx + q * .42f, cy + q * .2f, c, w); }
     else if (ic == I_SCREEN) { rrectf(cx - r * .8f, cy - r * .66f, r * 1.6f, r * 1.05f, r * .18f, nullptr, &c, w); line(cx - r * .35f, cy + r * .7f, cx + r * .35f, cy + r * .7f, c, w); }
 }
-// estilos: 0 normal, 1 principal, 2 elegido, 3 discreto, 4 pestaña activa
+// Sol, maleta y luna de los modos, del color de la letra. on 0..1: apagado o encendido (se mueven al cambiar); hv: con el mouse encima
+static void modeArt(int n, float cx, float cy, float r, float on, float hv, Col c) {
+    if (NoDraw) return; float live = max(on, .5f * hv), mid = sinf(on * 3.1416f);
+    if (n == 3) { dot(cx, cy, r * (.44f + .06f * on + .08f * mid), c); for (int i = 0; i < 8; i++) { float a = i * .7854f + on * 1.5708f + hv * .3927f, r1 = r * (.72f + .06f * mid), r2 = r * (.88f + .14f * live + .14f * mid); line(cx + cosf(a) * r1, cy + sinf(a) * r1, cx + cosf(a) * r2, cy + sinf(a) * r2, c, r * .17f); } }
+    else if (n == 2) { float w = r * 1.9f, x = cx - w / 2, y = cy - r * .42f, up = r * (.05f * hv + .32f * mid); rrectf(cx - r * .4f, y - r * .4f - up, r * .8f, r * .62f, r * .2f, nullptr, &c, r * .17f); rrectf(x, y - up, w, r * .56f, r * .16f, &c); rrectf(x, y + r * .7f, w, r * .62f, r * .16f, &c); rrectf(cx - r * .15f, y + r * .5f - up, r * .3f, r * .32f, r * .07f, &c); }
+    else { if (!away(cy - 1.2f * r, 2.4f * r)) { sync(); float a = -.6f + .9f * mid; rasterMoon(CV, cx - r * .1f, cy, r * .86f, cx - r * .1f + cosf(a) * r * .47f, cy + sinf(a) * r * .47f, r * .72f, c.GetValue()); } auto star = [&](float x, float y, float q) { line(x - q, y, x + q, y, c, r * .11f); line(x, y - q, x, y + q, c, r * .11f); }; star(cx + r * .52f, cy - r * .38f, r * (.2f + .06f * live + .16f * mid)); star(cx + r * .86f, cy + r * .2f, r * (.11f + .05f * live + .14f * mid)); }
+}
+// Barra como la del reproductor de Android: la parte llena es una onda que corre mientras el valor cambia y se calma sola. z..px: tramo lleno
+static std::unordered_map<wstring, std::pair<float, float>> Wave;      // ultimo valor y fase
+static float flow01(const wstring& k, float target) { if (NoDraw) return 0; auto it = Wave.find(k); bool nw = it == Wave.end(), ht = hot(k); if (nw) it = Wave.insert({k, {target, 0.f}}).first; bool ch = fabsf(it->second.first - target) > .0005f; it->second.first = target; wstring e = k + L"w"; float& was = An[k + L"h"]; if (T.anim && (ch || nw || Drag == k)) An[e] = 1; else if (T.anim && ht && was < .5f) An[e] = max(An[e], .7f); else if (An.find(e) == An.end()) An[e] = 0; An[k + L"h"] = ht ? 1.f : 0.f; float v = anim(e, Drag == k && T.anim ? 1.f : 0.f, 2.4f); if (Drag == k && T.anim) Moving = true; it->second.second = fmodf(it->second.second + Dt * 9 * v, 6.2831853f); return v; }
+static void wave(const wstring& k, float x, float w, float cy, float z, float px, float th, float grow, Col fill, Col rest, Col thumb, float fl) {
+    float h2 = th / 2, gap = th / 2 + 4 * K, tw = 4 * K; px = std::clamp(px, x + tw / 2, x + w - tw / 2); float a = min(z, px), b = max(px, z); auto it = Wave.find(k); float ph = it == Wave.end() ? 0 : it->second.second;
+    if (z > x + 1) { if (a - gap > x) rrectf(x, cy - h2, a - x - (px <= z ? gap : 0), th, h2, &rest); if (x + w > b + gap) rrectf(b + (px >= z ? gap : 0), cy - h2, x + w - b - (px >= z ? gap : 0), th, h2, &rest); }
+    else if (x + w - px - gap > th) rrectf(px + gap, cy - h2, x + w - px - gap, th, h2, &rest);
+    float f1 = a + (px <= z ? gap : h2), f2 = b - (px >= z ? gap : h2); if (f2 > f1 && !away(cy - 12 * K, 24 * K)) { sync(); rasterWave(CV, f1, f2, cy, (th * .62f + .5f * K) * (.8f + .5f * fl), th * 3 + 11 * K, ph, th, fill.GetValue()); }
+    float hh = th * 2 + (6 + 5 * grow) * K; rrectf(px - tw / 2, cy - hh / 2, tw, hh, tw / 2, &thumb);
+}
+// Diseño "Luz": casi todo es texto y lo activo esta encendido. Sin cajas, bordes ni degradados
+static float BtnPx = 13.5f;
+static int bw(const wstring& s, bool ic = false, bool = true) { return width(s, BtnPx, BtnPx > 20 ? 2 : 1) + S(18) + (ic ? S(BtnPx > 20 ? BtnPx * 1.4f : 24) : 0); }
+// estilos: 0 opcion apagada, 1 accion principal, 2 opcion encendida, 3 discreto, 4 pestaña activa, 5 accion
 static void button(const wstring& k, RECT r, const wstring& s, std::function<void()> f, int style = 0, std::function<void()> right = nullptr, bool scrolls = true, int ic = I_NONE) {
     Item i; i.key = k; i.r = r; i.click = std::move(f); i.right = std::move(right); i.scrolls = scrolls; Items.push_back(i); if (NoDraw) return;
-    float h = hov(k), p = anim(k + L"!", 0, 9), on = anim(k + L"=", style == 1 || style == 2 || style == 4 ? 1.f : 0.f, 14), q = p * 1.5f * K; float x = r.left + q, y = r.top + q, w = r.right - r.left - 2 * q, hh = r.bottom - r.top - 2 * q, rad = min((float)S(12), hh / 2);
-    Col tc = fade(style == 3 ? T.muted : T.text, T.text, h);
-    if (style == 1) { if (h > .02f) { Col gl = alpha(T.acc, (int)(60 * h)); rrectf(x - S(3), y - S(3), w + 2 * S(3), hh + 2 * S(3), rad + S(3), &gl); } gradient(x, y, w, hh, rad, mix(T.acc, C(0xFFFFFFFF), .10f + .12f * h), mix(T.acc, C(0xFF000000), .12f), true); tc = T.onAcc; }
-    else if (style == 2) { Col gl = alpha(T.acc, (int)(38 * on)); rrectf(x - S(3), y - S(3), w + 2 * S(3), hh + 2 * S(3), rad + S(3), &gl); rrectf(x, y, w, hh, rad, &T.tint, &T.acc, 1.2f * K); }
-    else if (style == 4) { rrectf(x, y, w, hh, rad, &T.tint); tc = T.ink; }
-    else if (style == 3) { if (h > .01f) { Col c = fade(alpha(T.card2, 0), T.hover, h); rrectf(x, y, w, hh, rad, &c); } }
-    else { Col top = fade(T.card2, T.seg, .35f + .65f * h), bot = fade(T.card2, T.seg, .55f * h); gradient(x, y, w, hh, rad, top, bot, true); Col ln = fade(T.border, T.off, h); rrectf(x, y, w, hh, rad, nullptr, &ln); }
-    if (p > .02f) { Col c = white((int)(46 * p)); rrectf(x, y, w, hh, rad, &c); } ring(k, r, rad);
-    bool bold = style == 1 || style == 4 || style == 2; if (ic) { float tw = s.empty() ? 0.f : (float)width(s, 13.5f, bold) + S(8), ir = 8.5f * K, bx = (r.left + r.right) / 2.f - (tw + 2 * ir) / 2; icon(ic, bx + ir, (r.top + r.bottom) / 2.f, ir, tc, 1); text(s, R((int)(bx + 2 * ir + S(8)), r.top, (int)tw + S(2), r.bottom - r.top), 13.5f, tc, bold); } else text(s, r, 13.5f, tc, bold, 1);
+    float h = hov(k), p = anim(k + L"!", 0, 8), on = anim(k + L"=", style == 2 || style == 4 ? 1.f : 0.f, 12), px = BtnPx * (1 - .09f * dip(p)); int W0 = r.right - r.left, al = s.size() == 1 || style == 1 ? 1 : k.rfind(L"hk", 0) == 0 || k.rfind(L"ma", 0) == 0 ? 2 : 0; ring(k, r, 3 * K);
+    if (style == 1) { Col c = mix(T.acc, C(0xFFFFFFFF), .16f * h + .2f * p); float q = 3 * K * dip(p) - 1.5f * K * h; rrectf(r.left + q, r.top + q, W0 - 2 * q, r.bottom - r.top - 2 * q, 4 * K, &c); text(s, r, px + .5f, T.onAcc, 1, 1); return; }
+    Col tc = style == 5 ? T.text : style == 3 ? fade(T.muted, T.text, h) : fade(fade(T.faint, T.text, .75f * h), T.text, on); if (p > .02f) tc = fade(tc, T.acc, p);
+    if (s.empty()) { if (ic) icon(ic, (r.left + r.right) / 2.f, (r.top + r.bottom) / 2.f, 9 * K, tc, 1); else if (h > .02f) { Col c = fade(alpha(T.hover, 0), T.hover, h); rrect(r, 3 * K, &c); } return; }
+    if (ic) { float q = BtnPx > 20 ? BtnPx * .52f : 8, cx = r.left + q * K, cy = (r.top + r.bottom) / 2.f; if (BtnPx > 20) modeArt(ic == I_DAY ? 3 : ic == I_CASE ? 2 : 1, cx, cy + K, q * K, anim(k + L"a", style == 2 ? 1.f : 0.f, 6), h, tc); else icon(ic, cx, cy, q * K, fade(tc, T.acc, max(on, h * .6f)), .5f + .3f * h); r.left += S(BtnPx > 20 ? BtnPx * 1.4f : 24); }
+    int bold = BtnPx > 20 ? 2 : style == 3 ? 0 : 1, tw = width(s, BtnPx, bold); text(s, r, px, tc, bold, al); float x = al == 0 ? (float)r.left : al == 2 ? (float)(r.right - tw) : r.left + (W0 - tw) / 2.f, uy = (r.top + r.bottom) / 2.f + (BtnPx * .62f + 3) * K;
+    // La raya de lo elegido viaja de una opcion a otra dentro del mismo grupo
+    static std::unordered_map<wstring, wstring> Sel; wstring gr = iswxdigit(k.back()) ? k.substr(0, k.size() - 1) : k; bool sel = style == 2 || style == 4; float lw = min((float)tw, 20 * K);
+    if (sel) { wstring& o = Sel[gr]; if (o != k) { if (!o.empty() && An[o + L"="] < .05f) An.erase(gr + L"@"); o = k; } float rel = spring(gr + L"@", x, .3f), st = min(1.f, fabsf(rel - x) / (60 * K)); rrectf(rel - 5 * K * st, uy, lw * on + 10 * K * st, 3 * K, 1.5f * K, &T.acc); }
+    else if (style == 5) { if (s.size() > 1) { rrectf(x, uy, (float)tw, 1.5f * K, 0, &T.off); if (h > .02f) rrectf(x, uy, tw * h, 1.5f * K, 0, &T.acc); } }
+    else if (on > .02f && Sel[gr] == k) rrectf(x, uy, lw * on, 3 * K, 1.5f * K, &T.acc); else if (h > .02f && s.size() > 1) rrectf(x, uy, lw * h, 3 * K, 1.5f * K, &T.off);
 }
-static int bw(const wstring& s, bool ic = false, bool bold = true) { return width(s, 13.5f, bold) + S(ic ? 52 : 30); }
-// Barra grande (brillo y contraste): se rellena, el icono reacciona al valor y el numero crece al mover
-static void bar(const wstring& k, int x, int y, int w, const wstring& name, int ic, float lo, float hi, float v, const wstring& val, bool accent, std::function<void(float)> set, std::function<void()> right = nullptr) {
-    int h = S(42); Item i; i.key = k; i.r = R(x, y, w, h); i.slider = true; i.track = R(x + h / 2, y, w - h, h); i.lo = lo; i.hi = hi; i.v = v; i.set = std::move(set); i.right = std::move(right); i.num = R(x + w - S(58), y, S(58), h); Items.push_back(i); if (NoDraw) return;
-    float t = anim(k + L"v", std::clamp((v - lo) / (hi - lo), 0.f, 1.f), Drag.empty() ? 24.f : 1000.f), hv = hov(k), dg = anim(k + L"d", Drag == k ? 1.f : 0.f, 30), rad = min(h / 2.f, T.radius * K + S(4)); float fw = h + t * (w - h);
-    if (dg > .02f) { Col gl = alpha(T.acc, (int)(48 * dg)); rrectf(x - 3.f * K, y - 3.f * K, w + 6 * K, h + 6 * K, rad + 3 * K, &gl); }
-    Col base = fade(T.card2, T.seg, .35f * hv); rrectf((float)x, (float)y, (float)w, (float)h, rad, &base);
-    Col a = accent ? mix(T.acc, C(0xFF000000), .30f) : mix(T.acc, C(0xFF26282E), .72f), b = accent ? mix(T.acc, C(0xFFFFFFFF), .06f + .10f * dg) : mix(T.acc, C(0xFF3A3D45), .55f - .15f * dg); gradient((float)x, (float)y, fw, (float)h, rad, a, b, false);
-    float gx = x + fw - 9 * K, gh = h * (.34f + .10f * hv + .08f * dg); Col gc = white(accent ? 230 : 200); if (fw > h + width(name, 14) + S(22)) rrectf(gx, y + (h - gh) / 2, 3 * K, gh, 1.5f * K, &gc);
-    Col in = accent ? T.onAcc : C(0xFFFFFFFF); icon(ic, x + h / 2.f, y + h / 2.f, 10.f * K, in, t);
-    RECT L = R(x, y, (int)fw, h), Q = R(x + (int)fw, y, w - (int)fw, h), nr = R(x + h + S(3), y, w - h - S(68), h), vr = R(x + w - S(74), y, S(58), h); float vs = 15 + 3 * dg;
-    text(name, nr, 14, in, false, 0, &L); text(name, nr, 14, T.text, false, 0, &Q); text(val, vr, vs, in, true, 2, &L); text(val, vr, vs, T.text, true, 2, &Q); ring(k, i.r, rad);
+// Fila con valor: nombre a la izquierda, numero a la derecha y debajo la linea que se arrastra. big: brillo y contraste
+static void enter(const wstring& k, float from = 0) { if (T.anim && An.find(k + L"v") == An.end()) An[k + L"v"] = from; }      // la primera vez las barras se llenan desde cero
+static void line2(const wstring& k, int x, int y, int w, int h, const wstring& name, float lo, float hi, float v, const wstring& val, Col fill, bool big, std::function<void(float)> set, std::function<void()> right, int ic = 0) {
+    Item i; i.key = k; i.r = R(x, y, w, h); i.slider = true; i.track = R(x, y, w, h); i.lo = lo; i.hi = hi; i.v = v; i.set = std::move(set); i.right = std::move(right); int nw = max(S(40), width(val, big ? 24.f : 14.f, 2) + S(8)), th = h - S(16); i.num = R(x + w - nw, y, nw, th); Items.push_back(i); if (NoDraw) return;
+    float to = std::clamp((v - lo) / (hi - lo), 0.f, 1.f), hv = hov(k), dg = anim(k + L"d", Drag == k ? 1.f : 0.f, 18), t = (enter(k, lo < 0 ? -lo / (hi - lo) : 0), anim(k + L"v", to, Drag.empty() ? 9.f : Drag == k ? 90.f : 1000.f)), fl = flow01(k, to), ly = y + h - 9 * K, z = x + (lo < 0 ? -lo / (hi - lo) : 0) * w;
+    int io = ic ? S(26) : 0; if (ic) icon(ic, x + S(9.f), y + th / 2.f + K, (9 + 1.5f * fl) * K, T.text, t); text(name, R(x + io, y, w - nw - io, th), big ? 15.f : 13.5f, fade(T.muted, T.text, hv)); text(val == I2((int)lroundf(v)) ? I2((int)lroundf(lo + t * (hi - lo))) : val, i.num, big ? 24.f + 3 * dg : 14.f, T.text, big ? 2 : 1, 2);
+    wave(k, (float)x, (float)w, ly, z, x + t * w, (big ? 4 : 3) * K, max(hv, dg), fill, T.off, T.text, fl); ring(k, i.r, 3 * K);
 }
-static const int ROW = 34;
-static void slider(const wstring& k, int x, int y, int w, const wstring& name, float lo, float hi, float v, const wstring& val, Col fill, std::function<void(float)> set, std::function<void()> right = nullptr, int labelW = 118) {
-    int h = S(ROW), lw = S((float)labelW), nw = S(44); RECT tr = R(x + lw, y + h / 2 - S(2), w - lw - nw - S(12), S(5)), nr = R(x + w - nw, y, nw, h);
-    Item i; i.key = k; i.r = R(x, y, w, h); i.slider = true; i.track = tr; i.lo = lo; i.hi = hi; i.v = v; i.set = std::move(set); i.right = std::move(right); i.num = nr; Items.push_back(i); if (NoDraw) return;
-    float hv = hov(k), dg = anim(k + L"d", Drag == k ? 1.f : 0.f, 30), t = anim(k + L"v", std::clamp((v - lo) / (hi - lo), 0.f, 1.f), Drag.empty() ? 24.f : 1000.f); text(name, R(x, y, lw - S(8), h), 13.5f, fade(T.muted, T.text, hv));
-    float tw = (float)(tr.right - tr.left), th = (5 + hv) * K, ty = y + h / 2.f - th / 2, px = tr.left + t * tw, z = tr.left + (lo < 0 ? -lo / (hi - lo) : 0) * tw; rrectf((float)tr.left, ty, tw, th, th / 2, &T.off);
-    float l = min(px, z), r = max(px, z); if (r - l > 1) gradient(l, ty, r - l, th, th / 2, mix(fill, C(0xFF000000), .25f), fill, false);
-    if (hv > .02f) dot(px, y + h / 2.f, (8 + 6 * hv + 3 * dg) * K, alpha(fill, (int)(55 * hv))); dot(px, y + h / 2.f, (7 + 1.5f * hv) * K, C(0xFFFFFFFF)); dot(px, y + h / 2.f, (2.5f + 1.2f * dg) * K, fill);
-    if (ShowFocus && Focus == k) { circle(px, y + h / 2.f, 12 * K, T.text, 1.5f * K); } text(val, nr, 14 + 2 * dg, T.text, true, 2);
-}
+static void bar(const wstring& k, int x, int y, int w, const wstring& name, int ic, float lo, float hi, float v, const wstring& val, bool, std::function<void(float)> set, std::function<void()> right = nullptr) { line2(k, x, y, w, S(50), name, lo, hi, v, val, T.text, true, std::move(set), std::move(right), ic); }
+static const int ROW = 38;
+static void slider(const wstring& k, int x, int y, int w, const wstring& name, float lo, float hi, float v, const wstring& val, Col fill, std::function<void(float)> set, std::function<void()> right = nullptr, int = 0) { line2(k, x, y, w, S(ROW), name, lo, hi, v, val, fill.GetValue() == T.acc.GetValue() ? T.text : fill, false, std::move(set), std::move(right)); }
 static void combo(const wstring& k, int x, int y, int w, const wstring& name, const wstring& cur, std::function<void(RECT)> open, std::function<void()> right = nullptr, int labelW = 118) {
     int h = S(ROW), lw = S((float)labelW); RECT b = R(x + lw, y + S(2), w - lw, h - S(4)); Item i; i.key = k; i.r = b; i.click = [=] { open(b); }; i.right = std::move(right); Items.push_back(i); if (NoDraw) return;
-    float hv = hov(k), p = anim(k + L"!", 0, 9); text(name, R(x, y, lw - S(8), h), 13.5f, fade(T.muted, T.text, hv)); Col bg = fade(T.card2, T.seg, .8f * hv), ln = fade(T.border, T.off, hv); rrect(b, (float)S(10), &bg, &ln); if (p > .02f) { Col c = white((int)(40 * p)); rrect(b, (float)S(10), &c); } ring(k, b, (float)S(10));
-    text(cur, R(b.left + S(12), b.top, b.right - b.left - S(38), b.bottom - b.top), 13.5f, T.text); float cx = b.right - S(16), cy = (b.top + b.bottom) / 2.f + hv * K, a = 4 * K; line(cx - a, cy - a / 2, cx, cy + a / 2, T.muted, 1.6f * K); line(cx, cy + a / 2, cx + a, cy - a / 2, T.muted, 1.6f * K);
+    float hv = hov(k); (void)anim(k + L"!", 0, 9); text(name, R(x, y, w / 2, h), 13.5f, fade(T.muted, T.text, hv)); int tw = min(width(cur, 13.5f, 1), (int)(b.right - b.left) - S(16)), tx = b.right - S(14) - tw; text(cur, R(tx, y, tw + S(2), h), 13.5f, T.text, 1);
+    if (hv > .02f) rrectf((float)tx, y + h - 6 * K, tw * hv, 2 * K, 0, &T.acc); float cx = b.right - 5 * K + (3 * hv - 4 * dip(An[k + L"!"])) * K, cy = y + h / 2.f + K, a = 3.6f * K; line(cx - a / 2, cy - a, cx + a / 2, cy, T.acc, 1.9f * K); line(cx + a / 2, cy, cx - a / 2, cy + a, T.acc, 1.9f * K); ring(k, b, 3 * K);
 }
 static void toggle(const wstring& k, int x, int y, int w, const wstring& name, bool on, std::function<void()> f, const wstring& sub = L"") {
-    int h = S(sub.empty() ? ROW : 48); Item i; i.key = k; i.r = R(x, y, w, h); i.click = std::move(f); Items.push_back(i); if (NoDraw) return; float hv = hov(k), t = anim(k + L"t", on ? 1.f : 0.f, 15);
+    int h = S(sub.empty() ? ROW : 48); Item i; i.key = k; i.r = R(x, y, w, h); i.click = std::move(f); Items.push_back(i); if (NoDraw) return; float hv = hov(k), t = anim(k + L"t", on ? 1.f : 0.f, 8);
     if (sub.empty()) text(name, R(x, y, w - S(54), h), 13.5f, fade(T.muted, T.text, hv)); else { text(name, R(x, y + S(4), w - S(54), S(22)), 14, T.text); text(sub, R(x, y + S(24), w - S(54), S(20)), 12, T.faint); }
-    float bwf = 40 * K, bh = 22 * K, bx = x + w - bwf, by = y + (h - bh) / 2; Col c = fade(T.off, T.acc, t); if (t * hv > .02f) { Col gl = alpha(T.acc, (int)(50 * hv * t)); rrectf(bx - 3 * K, by - 3 * K, bwf + 6 * K, bh + 6 * K, bh, &gl); } rrectf(bx, by, bwf, bh, bh / 2, &c); ring(k, {(LONG)bx, (LONG)by, (LONG)(bx + bwf), (LONG)(by + bh)}, bh / 2);
-    float st = 1 - fabsf(2 * t - 1), dw = (16 + 5 * st) * K, dx = bx + 3 * K + t * (bwf - 6 * K - dw); Col kn = fade(C(0xFFFFFFFF), T.onAcc, t); rrectf(dx, by + 3 * K, dw, 16 * K, 8 * K, &kn);
+    float bwf = 34 * K, bh = 20 * K, bx = x + w - bwf, by = y + (h - bh) / 2, q = 1.6f * K * dip(t); Col fr = fade(fade(T.faint, T.muted, hv), T.text, t); rrectf(bx - q, by - q, bwf + 2 * q, bh + 2 * q, 3 * K, nullptr, &fr, 2 * K);      // una pantallita: la luz sale del centro, primero a lo ancho y luego a lo alto
+    if (t > .01f) { float a = min(1.f, t * 2), b = max(0.f, t * 2 - 1), iw = (bwf - 2 * K) * (1 - (1 - a) * (1 - a)), ih = 2.5f * K + (bh - 4.5f * K) * b * b * (3 - 2 * b); rrectf(bx + (bwf - iw) / 2, by + (bh - ih) / 2, iw, ih, 2 * K, &T.text); } ring(k, {(LONG)bx, (LONG)by, (LONG)(bx + bwf), (LONG)(by + bh)}, 3 * K);      // una pantallita: apagada o encendida
 }
-static void card(RECT r) { rrect(r, T.radius * K, &T.card, &T.border); if (!NoDraw && T.radius > 0) { Col e = white(T.glass ? 26 : 12); float rd = min(T.radius * K, (r.right - r.left) / 2.f); line(r.left + rd, r.top + 1.f, r.right - rd, r.top + 1.f, e, 1); } }
 // Tarjeta que se mide sola: primero sin dibujar, despues con su altura
 static int box(int x, int y, int w, const std::function<int(int, int, int)>& f, int force = 0) {
-    int p = S(18); bool nd = NoDraw; NoDraw = true; size_t n = Items.size(); int h = max(force, f(x + p, y + S(14), w - 2 * p) + S(14) - y); Items.resize(n); NoDraw = nd; card(R(x, y, w, h)); f(x + p, y + S(14), w - 2 * p); return h;
+    int p = 0; bool nd = NoDraw; NoDraw = true; size_t n = Items.size(); int h = max(force, f(x + p, y + S(14), w - 2 * p) + S(14) - y); Items.resize(n); NoDraw = nd; f(x + p, y + S(14), w - 2 * p); return h;
 }
 // Parrafo con salto de linea; devuelve donde termina
 static int para(const wstring& s, int x, int y, int w, float px, Col c, bool bold = false, float lh = 1.5f) {
     int h = S(px * lh); FontFace& f = face(bold); wstring ln; size_t i = 0; while (i < s.size()) { size_t e = s.find(L' ', i); if (e == wstring::npos) e = s.size(); wstring wd = s.substr(i, e - i), t = ln.empty() ? wd : ln + L" " + wd; if (!ln.empty() && f.width(t, px * K) > w) { text(ln, R(x, y, w + S(8), h), px, c, bold); y += h; ln = wd; } else ln = t; i = e + 1; }
     if (!ln.empty()) { text(ln, R(x, y, w + S(8), h), px, c, bold); y += h; } return y;
 }
-static int title(int x, int y, int w, const wstring& s, const wstring& sub = L"") { text(s, R(x, y, w, S(26)), 16, T.text, true); if (!sub.empty()) { text(sub, R(x, y + S(24), w, S(20)), 12.5f, T.muted); return y + S(52); } return y + S(34); }
+static int title(int x, int y, int w, const wstring& s, const wstring& sub = L"") { text(s, R(x, y, w, S(32)), 24, T.text, 2); if (!sub.empty()) { text(sub, R(x, y + S(32), w, S(20)), 12.5f, T.muted); return y + S(62); } return y + S(44); }
 static POINT below(RECT b) { POINT p{b.left, b.bottom + S(3)}; ClientToScreen(W, &p); return p; }
 static POINT cursor() { POINT p; GetCursorPos(&p); return p; }
 static void flow(int& x, int& y, int x0, int xmax, int w, int h = 40) { if (x + w > xmax && x > x0) { x = x0; y += S((float)h); } }
 
-static void miniMap(int x, int y, int w, int h, const MonP& me) {     // disposicion real de las pantallas, con esta marcada
-    RECT u{}; for (auto& m : Mons) UnionRect(&u, &u, &m->rc); float k = min((float)w / max(1L, u.right - u.left), (float)h / max(1L, u.bottom - u.top)); float ox = x + (w - (u.right - u.left) * k), oy = y + (h - (u.bottom - u.top) * k) / 2;
-    for (auto& m : Mons) rrectf(ox + (m->rc.left - u.left) * k + 1, oy + (m->rc.top - u.top) * k + 1, (m->rc.right - m->rc.left) * k - 2, (m->rc.bottom - m->rc.top) * k - 2, 2.5f * K, m == me ? &T.acc : &T.off);
-}
 static void renameFeat(const MonP& m, const Feat& f, RECT r) { wstring key = featKey(m, f.code), def = f.label; ask(r, featName(m, f), [=](const wstring& s) { if (s == def) idel(L"Nombres", key.c_str()); else iset(L"Nombres", key, s); }); }
 static void featMenu(const MonP& m, const Feat& f, RECT r) { int k = menu({{0, TR(L"Renombrar")}, {1, TR(L"Ocultar")}}, -1, cursor()); if (k == 0) renameFeat(m, f, r); else if (k == 1) { iset(L"Ocultos", featKey(m, f.code), 1); say(TR(L"Oculto. Vuelve a mostrarlo desde el menú ··· del monitor.")); } }
 // ---------- entradas de video ----------
@@ -471,31 +482,47 @@ static void monMenu(const MonP& m, RECT nameR) {
     else if (k == 6 && sure(TR(L"Se apaga esta pantalla. Para encenderla usa el botón del monitor.\n\n¿Apagar?"))) { auto& v = m->caps[0xD6]; m->set(0xD6, std::count(v.begin(), v.end(), 4) ? 4 : 5); }
 }
 static wstring listText(const MonP& m, const Feat& f, int v) { for (auto& o : f.vals) if (o.first == v) return o.second; if (f.sec == S_EXP) return TR(L"Valor ") + I2(v); if (f.code == 0x14 && v == 0) return TR(L"La del modo"); return TR(L"Otro (") + hex2(v) + L")"; }
-static void section(int x, int& y, int w, const wstring& s) { if (!NoDraw) line((float)x, (float)y, (float)(x + w), (float)y, T.border, 1); text(s, R(x, y + S(4), w, S(32)), 13.5f, T.ink, true); y += S(38); }
+static void section(int x, int& y, int w, const wstring& s, int ic = 0) { int o = ic ? S(26) : 0; if (ic) icon(ic, x + S(9.f), y + S(23.f), 8.5f * K, T.ink, .6f); text(s, R(x + o, y + S(10), w - o, S(26)), 15, T.text, 2); y += S(40); }
 static void screenRows(const MonP& m, const wstring& K0, int cx, int& y, int cw) {
-    section(cx, y, cw, TR(L"Pantalla")); Scr now{m->w, m->h, m->hz}; wstring dev = m->dev, nm = monName(m);
+    section(cx, y, cw, TR(L"Pantalla"), I_SCREEN); Scr now{m->w, m->h, m->hz}; wstring dev = m->dev, nm = monName(m);
     combo(K0 + L"res", cx, y, cw, TR(L"Resolución"), I2(now.w) + L" × " + I2(now.h), [=](RECT b) { auto l = screenModes(dev); std::vector<Scr> u; for (auto& q : l) if (u.empty() || u.back().w != q.w || u.back().h != q.h) u.push_back(q); std::stable_sort(u.begin(), u.end(), [](const Scr& a, const Scr& c) { return a.w * a.h > c.w * c.h; }); std::vector<std::pair<int, wstring>> it; int cur = -1; for (size_t i = 0; i < u.size(); i++) { it.push_back({(int)i, I2(u[i].w) + L" × " + I2(u[i].h)}); if (u[i].w == now.w && u[i].h == now.h) cur = (int)i; }
         int k = menu(it, cur, below(b)); if (k < 0 || k == cur) return; Scr t{u[k].w, u[k].h, 0}; for (auto& q : l) if (q.w == t.w && q.h == t.h && (t.hz != now.hz) && (q.hz == now.hz || q.hz > t.hz)) t.hz = q.hz; setScreen(dev, nm, t); }); y += S(36);
     combo(K0 + L"hz", cx, y, cw, TR(L"Frecuencia"), I2(now.hz) + L" Hz", [=](RECT b) { std::vector<std::pair<int, wstring>> it; for (auto& q : screenModes(dev)) if (q.w == now.w && q.h == now.h) it.insert(it.begin(), {q.hz, I2(q.hz) + L" Hz"}); int k = menu(it, now.hz, below(b)); if (k > 0 && k != now.hz) setScreen(dev, nm, {now.w, now.h, k}); }); y += S(36);
     if (auto p = inputOf(m)) { Feat f = *p; RECT rr = R(cx, y, S(200), S(30)); combo(K0 + L"60", cx, y, cw, featName(m, f), listText(m, f, m->val[0x60].cur), [=](RECT b) { chooseList(m, f, b); }, [=] { featMenu(m, f, rr); }); y += S(36); }
     y += S(6);
 }
+// El monitor como una pantalla encendida segun su brillo: se arrastra hacia arriba o abajo, o se escribe el numero
+static void screen(const MonP& m, const wstring& K0, int x, int y, int w, int h, RECT nr) {
+    auto v = m->val.find(0x10); bool has = v != m->val.end() && v->second.ok && v->second.max && !hiddenF(m, 0x10); wstring key = K0 + hex2(0x10), t = has ? I2(v->second.cur) : L""; float px = min(78.f, w / K * .23f), tw = (float)width(t, px, 2);
+    if (has) { auto f = feat(m, 0x10); Feat ff = f ? *f : Feat{0x10, TR(L"Brillo"), S_IMG, false, {}}; Item i; i.key = key; i.r = R(x, y, w, h); i.slider = i.vert = true; i.track = i.r; i.lo = 0; i.hi = (float)v->second.max; i.v = (float)v->second.cur; i.num = R(x + S(10), y + h - S(58), (int)tw + S(12), S(42)); i.set = [m](float q) { userSet(m, 0x10, (int)lroundf(q)); }; RECT rr = R(x + S(16), y + S(40), S(200), S(30)); i.right = [=] { featMenu(m, ff, rr); }; Items.push_back(i); }
+    int yb = y + h - S(34); wstring kb = key + L"b"; if (has) { Items.back().num = R(x + S(10), yb - S(58), (int)tw + S(12), S(42)); Item q = Items.back(); q.key = kb; q.vert = false; q.num = RECT{}; q.r = R(x + S(8), yb - S(4), w - S(16), S(34)); q.track = R(x + S(16), yb, w - S(32), S(28)); Items.push_back(q); }
+    Item b; b.key = K0 + L"menu"; b.r = R(x + w - S(44), y + S(6), S(36), S(32)); b.click = [=] { monMenu(m, nr); }; Items.push_back(b); if (NoDraw) return;
+    if (has) enter(key);
+    float l = anim(key + L"v", has ? (float)v->second.cur / v->second.max : 0.f, Drag == key || Drag == kb ? 90.f : Drag.empty() ? 8.f : 40.f), hb = hov(kb), hv = max(hov(key), hb), dg = anim(key + L"d", Drag == key || Drag == kb ? 1.f : 0.f, 24), fl = flow01(kb, has ? (float)v->second.cur / v->second.max : 0.f); if (has) { t = I2((int)lroundf(l * v->second.max)); tw = (float)width(t, px, 2); } Col lit = T.glass ? C(0xFFEFF2F6) : C(0xFFFFF1DC), dark = T.glass ? C(0xFF16181B) : C(0xFF171512), bg = alpha(mix(dark, lit, powf(l, .8f)), T.glass ? (int)(130 + 110 * l) : 255), ink = l > (T.glass ? .58f : .36f) ? C(0xFF14100B) : lit, soft = alpha(ink, 215);
+    rrect(R(x, y, w, h), 4 * K, &bg); if (hv + dg > .02f) { Col o = alpha(T.acc, (int)(255 * min(1.f, .7f * hv + dg))); float q = 5 * K; rrectf(x - q, y - q, w + 2 * q, h + 2 * q, 7 * K, nullptr, &o, 2.5f * K); }
+    text(monName(m), nr, 19, ink, 2); text(I2(m->w) + L" × " + I2(m->h) + L" · " + I2(m->hz) + L" Hz" + (m->primary ? TR(L" · principal") : L""), R(x + S(16), y + S(37), w - S(32), S(18)), 12.5f, soft); float mh = hov(b.key); for (int d = -1; d < 2; d++) dot((b.r.left + b.r.right) / 2.f + d * 6 * K, (b.r.top + b.r.bottom) / 2.f, (1.7f + .7f * mh) * K, ink);
+    if (has) { text(t, R(x + S(16) - (int)(px * .05f * K), (int)(yb - px * 1.02f * K), (int)tw + S(20), (int)(px * K)), px, ink, 2); int bx = x + S(24) + (int)tw; icon(I_SUN, bx + S(8.f), yb - S(46.f), (9 + 2 * fl) * K, ink, l + .5f * fl); text(TR(L"Brillo"), R(bx, yb - S(34), S(80), S(22)), 13, soft);
+        wave(kb, x + 16.f * K, w - 32 * K, yb + 14 * K, x + 16.f * K, x + 16 * K + l * (w - 32 * K), 4 * K, max(hb, dg), ink, alpha(ink, 60), ink, fl); }
+    else if (m->noddc) text(TR(L"No responde."), R(x + S(16), y + h - S(42), w - S(32), S(26)), 16, T.warn, 1);
+    if (Mons.size() > 1) { RECT u{}; for (auto& o : Mons) UnionRect(&u, &u, &o->rc); float mw = 76 * K, mh2 = 58 * K, k = min(mw / max(1L, u.right - u.left), mh2 / max(1L, u.bottom - u.top)), ox = x + w - 16 * K - (u.right - u.left) * k, oy = yb - 12 * K - (u.bottom - u.top) * k;      // donde esta esta pantalla entre las demas
+        for (auto& o : Mons) { float X = ox + (o->rc.left - u.left) * k + K, Y = oy + (o->rc.top - u.top) * k + K, W1 = (o->rc.right - o->rc.left) * k - 2 * K, H1 = (o->rc.bottom - o->rc.top) * k - 2 * K; Col ln = alpha(ink, 120); if (o == m) rrectf(X, Y, W1, H1, 2 * K, &ink); else rrectf(X, Y, W1, H1, 2 * K, nullptr, &ln, 1.3f * K); } }
+    ring(key, R(x, y, w, h), 4 * K); ring(b.key, b.r, 3 * K);
+}
 static int monBody(const MonP& m, int idx, int cx, int y, int cw) {
-    wstring K0 = L"m" + I2(idx) + L":"; RECT nr = R(cx, y, cw - S(104), S(26)); text(monName(m), nr, 18, T.text, true); text(I2(m->w) + L" × " + I2(m->h) + L" · " + I2(m->hz) + L" Hz" + (m->primary ? TR(L" · principal") : L""), R(cx, y + S(25), cw - S(66), S(18)), 12.5f, T.muted);
-    if (!NoDraw) miniMap(cx + cw - S(92), y + S(2), S(56), S(40), m); button(K0 + L"menu", R(cx + cw - S(30), y + S(7), S(30), S(30)), L"···", [=] { monMenu(m, nr); }, 3); y += S(58);
-    if (m->noddc) { text(TR(L"No responde."), R(cx, y, cw, S(22)), 14, T.warn, true); text(TR(L"Activa DDC/CI en su menú y pulsa Reintentar."), R(cx, y + S(22), cw, S(20)), 13, T.muted); text(TR(L"Algunas TV, docks y adaptadores no lo permiten."), R(cx, y + S(42), cw, S(20)), 13, T.muted); button(K0 + L"retry", R(cx, y + S(72), S(120), S(36)), TR(L"Reintentar"), [m] { Tries[model(m)]++; rebuild(); }); y += S(122);
-        if (Tries[model(m)] > 0) { text(TR(L"¿Sigue sin responder?"), R(cx, y, cw, S(22)), 14, T.text, true); text(TR(L"Envíame el modelo para agregarlo."), R(cx, y + S(22), cw, S(20)), 13, T.muted); wstring s = TR(L"Reportar monitor"); button(K0 + L"report", R(cx, y + S(50), bw(s), S(36)), s, [m] { report(m); }, 1); y += S(102); }
+    wstring K0 = L"m" + I2(idx) + L":"; RECT nr = R(cx + S(16), y + S(10), cw - S(62), S(28)); screen(m, K0, cx, y, cw, S(200), nr); y += S(200 + 14);
+    if (m->noddc) { y -= S(20); text(TR(L"Activa DDC/CI en su menú y pulsa Reintentar."), R(cx, y + S(22), cw, S(20)), 13, T.muted); text(TR(L"Algunas TV, docks y adaptadores no lo permiten."), R(cx, y + S(42), cw, S(20)), 13, T.muted); button(K0 + L"retry", R(cx, y + S(72), S(120), S(36)), TR(L"Reintentar"), [m] { Tries[model(m)]++; rebuild(); }, Tries[model(m)] > 0 ? 5 : 1); y += S(122);
+        if (Tries[model(m)] > 0) { text(TR(L"¿Sigue sin responder?"), R(cx, y, cw, S(22)), 14, T.text, true); text(TR(L"Envíame el modelo para agregarlo."), R(cx, y + S(22), cw, S(20)), 13, T.muted); wstring s = TR(L"Reportar monitor"); button(K0 + L"report", R(cx, y + S(50), bw(s) + S(18), S(36)), s, [m] { report(m); }, 1); y += S(102); }
         screenRows(m, K0, cx, y, cw); return y; }
     if (m->feats.empty() && m->val.empty()) { text(TR(L"Leyendo el monitor…"), R(cx, y, cw, S(30)), 13.5f, T.faint); return y + S(40); }
-    for (int c : {0x10, 0x12}) { auto it = m->val.find(c); if (it == m->val.end() || !it->second.ok || hiddenF(m, c)) continue; auto v = it->second; auto f = feat(m, c); Feat ff = f ? *f : Feat{c, c == 0x10 ? TR(L"Brillo") : TR(L"Contraste"), S_IMG, false, {}}; RECT rr = R(cx + S(42), y + S(6), S(150), S(30));
-        bar(K0 + hex2(c), cx, y, cw, featName(m, ff), c == 0x10 ? I_SUN : I_CONTRAST, 0, (float)v.max, (float)v.cur, I2(v.cur), c == 0x10, [=](float n) { userSet(m, c, (int)lroundf(n)); }, [=] { featMenu(m, ff, rr); }); y += S(50); }
+    for (int c : {0x12}) { auto it = m->val.find(c); if (it == m->val.end() || !it->second.ok || hiddenF(m, c)) continue; auto v = it->second; auto f = feat(m, c); Feat ff = f ? *f : Feat{c, c == 0x10 ? TR(L"Brillo") : TR(L"Contraste"), S_IMG, false, {}}; RECT rr = R(cx + S(42), y + S(6), S(150), S(30));
+        bar(K0 + hex2(c), cx, y, cw, featName(m, ff), c == 0x10 ? I_SUN : I_CONTRAST, 0, (float)v.max, (float)v.cur, I2(v.cur), c == 0x10, [=](float n) { userSet(m, c, (int)lroundf(n)); }, [=] { featMenu(m, ff, rr); }); y += S(56); }
     y += S(4); screenRows(m, K0, cx, y, cw);
     for (int s = 0; s < S_COUNT; s++) { if (s == S_EXP && !ShowExp) continue;
         std::vector<Feat> in; for (auto& f : m->feats) if (f.sec == s && f.code != 0x10 && f.code != 0x12 && f.code != 0x60 && visible(m, f) && !hiddenF(m, f.code)) in.push_back(f); if (in.empty()) continue;
-        section(cx, y, cw, TR(SEC_NAME[s]));
+        static const int SI[] = {I_PIC, I_DOTS, I_CROSS, I_DOTS, I_GEAR, I_NONE}; section(cx, y, cw, TR(SEC_NAME[s]), SI[s]);
         for (auto& f : in) { auto v = m->val[f.code]; wstring k = K0 + hex2(f.code); RECT rr = R(cx, y, S(200), S(30)); auto rm = [=] { featMenu(m, f, rr); };
             if (f.list) combo(k, cx, y, cw, featName(m, f), listText(m, f, v.cur), [=](RECT b) { chooseList(m, f, b); }, rm);
-            else { Col c = f.code == 0x16 ? C(0xFFFF5C5C) : f.code == 0x18 ? C(0xFF4CD483) : f.code == 0x1A ? C(0xFF5B8CFF) : T.acc; slider(k, cx, y, cw, featName(m, f), 0, (float)v.max, (float)v.cur, I2(v.cur), c, [=](float n) { userSet(m, f.code, (int)lroundf(n)); }, rm); }
+            else { Col c = f.code == 0x16 ? C(0xFFFF5C5C) : f.code == 0x18 ? C(0xFF4CD483) : f.code == 0x1A ? C(0xFF5B8CFF) : T.acc; slider(k, cx, y, cw, featName(m, f), 0, (float)v.max, (float)v.cur, I2(v.cur), c, [=](float n) { userSet(m, f.code, (int)lroundf(n)); }, rm); y += S(9); }
             y += S(36); }
         y += S(6);
     }
@@ -507,49 +534,58 @@ static void modeMenu(int n) { bool own = !isection(modeSec(n)).empty(); std::vec
     if (k == 0) { saveValues(modeSec(n), modeSnapshot()); ModeOn = n; iset(L"App", L"modo", n); say(wstring(TR(MODE_NAME[n])) + TR(L" guarda ahora tus valores.")); } else if (k == 1) { idel(modeSec(n)); if (ModeOn == n) { ModeOn = 0; setMode(n, true); } say(wstring(TR(MODE_NAME[n])) + TR(L" vuelve a lo recomendado.")); } else if (k == 2) { Tab = 2; Scroll = 0; } }
 static int pageMonitors(int x0, int y, int w) {
     int g = S(14); bool two = w > S(760);
-    y += box(x0, y, w, [&](int x, int yy, int cw) { int lw = S(74), tw = S(146), sw = two ? (cw - lw - tw - S(34)) / 2 : cw; if (two) text(TR(L"Todos"), R(x, yy, lw, S(42)), 18, T.text, true);
+    y += box(x0, y, w, [&](int x, int yy, int cw) { int lw = S(110), tw = S(150), sw = two ? (cw - lw - tw - S(68)) / 2 : cw; if (two) text(TR(L"Todos"), R(x, yy, lw, S(42)), 24, T.text, 2);
         auto one = [&](int c, const wchar_t* n, int bx, int by) { if (!masterHas(c)) return; float v = masterPos(c); bar(L"all" + hex2(c), bx, by, sw, two ? n : wstring(n) + TR(L" de todos"), c == 0x10 ? I_SUN : I_CONTRAST, 0, 100, v, I2((int)lroundf(v)), c == 0x10, [=](float t) { masterSet(c, roundf(t)); }); };
-        one(0x10, TR(L"Brillo"), two ? x + lw : x, yy); one(0x12, TR(L"Contraste"), two ? x + lw + sw + S(12) : x, two ? yy : yy + S(50)); int ty = two ? yy + S(4) : yy + S(100);
+        one(0x10, TR(L"Brillo"), two ? x + lw : x, yy); one(0x12, TR(L"Contraste"), two ? x + lw + sw + S(34) : x, two ? yy : yy + S(50)); int ty = two ? yy + S(4) : yy + S(100);
         toggle(L"equal", two ? x + cw - tw : x, ty, two ? tw : cw, TR(L"Mismo valor"), Equal, [] { Equal = !Equal; Ms.clear(); iset(L"App", L"igual", Equal); say(Equal ? TR(L"\"Todos\" pone el mismo valor en cada monitor.") : TR(L"\"Todos\" conserva la diferencia entre monitores.")); }); return two ? yy + S(42) : ty + S(ROW); }) + g;
-    int x = x0, bh = S(38);
-    for (int n : {3, 2, 1}) { int b = bw(TR(MODE_NAME[n]), true); flow(x, y, x0, x0 + w, b, 46); button(L"mode" + I2(n), R(x, y, b, bh), TR(MODE_NAME[n]), [n] { setMode(ModeOn == n ? 0 : n); }, ModeOn == n ? 1 : 0, [n] { modeMenu(n); }, true, MICON[n]); x += b + S(8); }
+    int x = x0, bh = S(48); BtnPx = w > S(560) ? 34 : 26;
+    for (int n : {3, 2, 1}) { int b = bw(TR(MODE_NAME[n]), true); flow(x, y, x0, x0 + w, b, 46); button(L"mode" + I2(n), R(x, y, b, bh), TR(MODE_NAME[n]), [n] { setMode(ModeOn == n ? 0 : n); }, ModeOn == n ? 2 : 0, [n] { modeMenu(n); }, true, MICON[n]); x += b + S(10); } BtnPx = 13.5f; x += S(18);
     for (size_t i = 0; i < Profs.size(); i++) { auto pr = Profs[i]; int b = bw(pr.name); flow(x, y, x0, x0 + w, b, 46); RECT r = R(x, y, b, bh);
         button(L"p" + I2(pr.id), r, pr.name, [=] { applyProfile(pr.id, pr.name); }, ActiveProf == pr.id ? 2 : 0, [=] { int k = menu({{0, TR(L"Guardar los valores actuales aquí")}, {1, TR(L"Renombrar")}, {2, TR(L"Eliminar")}}, -1, cursor());
             if (k == 0) { saveProfile(pr.id); ActiveProf = pr.id; say(TR(L"Perfil actualizado: ") + pr.name); } else if (k == 1) ask(r, pr.name, [=](const wstring& s) { for (auto& q : Profs) if (q.id == pr.id) q.name = s; iset(L"Perfiles", I2(pr.id), s); }); else if (k == 2 && MessageBoxW(W, (TR(L"¿Eliminar el perfil \"") + pr.name + L"\"?").c_str(), APP, MB_YESNO | MB_ICONQUESTION) == IDYES) { idel(L"Perfiles", I2(pr.id).c_str()); idel(L"Perfil" + I2(pr.id)); Profs.erase(std::remove_if(Profs.begin(), Profs.end(), [&](auto& q) { return q.id == pr.id; }), Profs.end()); } }); x += b + S(8); }
     int b = bw(TR(L"Guardar perfil"), true, false); flow(x, y, x0, x0 + w, b, 46); RECT sr = R(x, y, b, bh); button(L"psave", sr, TR(L"Guardar perfil"), [=] { if (snapshot().empty()) { say(TR(L"Espera a que terminen de leerse los monitores."), true); return; } ask(sr, TR(L"Perfil ") + I2((int)Profs.size() + 1), [](const wstring& s) { int id = addTo(Profs, L"Perfiles", s); saveProfile(id); ActiveProf = id; say(TR(L"Perfil guardado: ") + s); }); }, 3, nullptr, true, I_PLUS); x += b + S(8);
     if (inputCount() > 1) { b = bw(TR(L"Entrada de todos"), true, false); flow(x, y, x0, x0 + w, b, 46); RECT ir = R(x, y, b, bh); button(L"allin", ir, TR(L"Entrada de todos"), [=] { allInputs(ir); }, 3, nullptr, true, I_SCREEN); x += b + S(8); }
     b = bw(TR(L"Deshacer cambios"), true, false); if (!ModeOn && !Start.empty() && snapshot() != Start) { flow(x, y, x0, x0 + w, b, 46); button(L"undo", R(max(x, x0 + w - b), y, b, bh), TR(L"Deshacer cambios"), [] { applyValues(Start, true); ActiveProf = 0; say(TR(L"Valores de cuando abriste la app.")); }, 3, nullptr, true, I_UNDO); }
-    y += bh + g; if (Mons.empty()) { text(TR(L"No se detectó ningún monitor."), R(x0, y, w, S(40)), 14, T.muted); wstring s = TR(L"Reportar un problema"); button(L"rep0", R(x0, y + S(46), bw(s), S(38)), s, [] { report(nullptr); }); return y + S(100); }
-    int n = (int)Mons.size(), cols = std::clamp((w + g) / (S(300) + g), 1, n), cw = (w - g * (cols - 1)) / cols;
-    for (int r = 0; r < n; r += cols) { int e = min(n, r + cols), hh = 0; bool nd = NoDraw; NoDraw = true; size_t k = Items.size(); for (int i = r; i < e; i++) hh = max(hh, monBody(Mons[i], i, 0, 0, cw - 2 * S(18)) + S(28)); Items.resize(k); NoDraw = nd;
-        for (int i = r; i < e; i++) box(x0 + (i - r) * (cw + g), y, cw, [&](int a, int c, int d) { return monBody(Mons[i], i, a, c, d); }, hh); y += hh + g; }
+    y += bh + g; if (Mons.empty()) { text(TR(L"No se detectó ningún monitor."), R(x0, y, w, S(40)), 14, T.muted); wstring s = TR(L"Reportar un problema"); button(L"rep0", R(x0, y + S(46), bw(s), S(38)), s, [] { report(nullptr); }, 5); return y + S(100); }
+    int n = (int)Mons.size(), g2 = S(30), cols = std::clamp((w + g2) / (S(290) + g2), 1, n), cw = (w - g2 * (cols - 1)) / cols; y += S(12);
+    for (int r = 0; r < n; r += cols) { int e = min(n, r + cols), hh = 0; for (int i = r; i < e; i++) hh = max(hh, monBody(Mons[i], i, x0 + (i - r) * (cw + g2), y, cw) - y); y += hh + S(36); }
     return y;
 }
 static int swatches(const wstring& k0, int x, int y, const std::vector<DWORD>& cs, DWORD cur, std::function<void(DWORD)> f, int xmax) {
-    int x0 = x; bool found = false; auto one = [&](const wstring& k, DWORD c, bool sel, std::function<void()> cl) { if (x + S(30) > xmax) { x = x0; y += S(36); } Item i; i.key = k; i.r = R(x, y, S(32), S(34)); i.click = cl; Items.push_back(i); if (!NoDraw) { float hv = hov(k), s = anim(k + L"=", sel ? 1.f : 0.f), cx = x + S(15.f), cy = y + S(17.f); Col col = C(0xFF000000 | c); if (s > .02f) { circle(cx, cy, (9 + 4.5f * s) * K, alpha(T.text, (int)(255 * s)), 1.6f * K); } dot(cx, cy, (10 + hv) * K, col); ring(k, R(x + S(3), y + S(5), S(24), S(24)), (float)S(12)); } x += S(35); };
+    int x0 = x; bool found = false; auto one = [&](const wstring& k, DWORD c, bool sel, std::function<void()> cl) { if (x + S(30) > xmax) { x = x0; y += S(36); } Item i; i.key = k; i.r = R(x, y, S(32), S(34)); i.click = cl; Items.push_back(i); if (!NoDraw) { float hv = hov(k), s = anim(k + L"=", sel ? 1.f : 0.f), cx = x + S(15.f), cy = y + S(17.f); Col col = C(0xFF000000 | c); float q = (10 + hv) * K; rrectf(cx - q, cy - q, 2 * q, 2 * q, 3 * K, &col); if (s > .02f) rrectf(cx - q * s, cy + q + 3 * K, 2 * q * s, 3 * K, 0, &T.text); ring(k, R(x + S(3), y + S(5), S(24), S(24)), (float)S(12)); } x += S(35); };
     for (size_t i = 0; i < cs.size(); i++) { bool sel = (cs[i] & 0xFFFFFF) == (cur & 0xFFFFFF); found |= sel; DWORD c = cs[i]; one(k0 + I2((int)i), c, sel, [=] { f(c & 0xFFFFFF); }); }
-    if (!found) one(k0 + L"cur", cur, true, [] {}); if (x + S(72) > xmax) { x = x0; y += S(36); } button(k0 + L"more", R(x + S(2), y + S(2), S(70), S(30)), TR(L"Otro…"), [=] { DWORD c = cur & 0xFFFFFF; if (pickColor(c)) f(c); }); return y + S(42);
+    if (!found) one(k0 + L"cur", cur, true, [] {}); if (x + S(72) > xmax) { x = x0; y += S(36); } button(k0 + L"more", R(x + S(2), y + S(2), S(70), S(30)), TR(L"Otro…"), [=] { DWORD c = cur & 0xFFFFFF; if (pickColor(c)) f(c); }, 5); return y + S(42);
 }
 // Lo que dibuja el propio monitor (GamePlus en ASUS)
+// La posicion es la esquina del dibujo, no su centro: medido en un XG249CM, el centro de 1920 x 1080 es 942, 513
+static std::pair<int, int> crossCenter(const MonP& m) { int mx = m->val[0x95].max, my = m->val[0x96].max; bool hd = mx == 1920 && my == 1080; return {std::clamp(igeti(L"Centro", (model(m) + L":x").c_str(), hd ? 942 : mx / 2), 0, mx), std::clamp(igeti(L"Centro", (model(m) + L":y").c_str(), hd ? 513 : my / 2), 0, my)}; }
 static int nativeBody(const MonP& m, int idx, int x, int y, int w) {
     wstring k0 = L"n" + I2(idx); y = title(x, y, w, monName(m), TR(L"Lo dibuja el monitor: sigue con la app cerrada y en cualquier juego o consola."));
     auto on = [&](int c) { auto i = m->val.find(c); return i != m->val.end() && i->second.ok && i->second.cur != 0; };
     auto pick = [&](int c, const wchar_t* name, int ic) { auto f = feat(m, c); if (!f || !visible(m, *f)) return false; icon(ic, x + S(10.f), y + S(14.f), 9 * K, T.ink); text(name, R(x + S(28), y, w, S(28)), 14.5f, T.text, true); y += S(36); int bx = x; for (auto& p : f->vals) { int b = max(S(46), bw(p.second, false, m->val[c].cur == p.first)); flow(bx, y, x, x + w, b, 42); int v = p.first; button(k0 + hex2(c) + I2(v), R(bx, y, b, S(34)), p.second, [=] { if (c == 0xEC && v && XOn) { toggleCross(); say(TR(L"Se quitó el de pantalla para no ver dos.")); } userSet(m, c, v); }, m->val[c].cur == v ? 2 : 0); bx += b + S(8); } y += S(44); return true; };
-    auto place = [&](int cx, int cy, bool px, const wchar_t* what) { auto a = m->val.find(cx), b = m->val.find(cy); if (a == m->val.end() || b == m->val.end() || a->second.max < 10 || b->second.max < 10) return; for (int c : {cx, cy}) { auto v = m->val[c]; int mid = px ? v.max / 2 : 0, lim = px ? min(300, mid) : v.max; slider(k0 + hex2(c), x, y, w, wstring(c == cx ? L"Horizontal" : L"Vertical"), px ? (float)-lim : 0.f, (float)lim, (float)(v.cur - mid), I2(v.cur - mid), T.acc, [=](float t) { userSet(m, c, mid + (int)lroundf(t)); }); y += S(36); }
-        if (px) { button(k0 + L"center", R(x, y, S(110), S(34)), TR(L"Centrar"), [=] { userSet(m, cx, m->val[cx].max / 2); userSet(m, cy, m->val[cy].max / 2); }); y += S(42); } (void)what; };
-    if (pick(0xEC, L"Crosshair", I_CROSS)) { if (on(0xEC)) place(0x95, 0x96, true, L""); y += S(6); }
-    bool t = pick(0xEE, TR(L"Temporizador"), I_CLOCK), f = pick(0xF6, TR(L"Contador de FPS"), I_SCREEN); if ((t || f) && (on(0xEE) || on(0xF6))) { text(on(0xEE) ? TR(L"Posición del temporizador") : TR(L"Posición del contador"), R(x, y, w, S(26)), 13.5f, T.muted); y += S(30); place(0x97, 0x98, false, L""); }
-    text(TR(L"Forma, tamaño y color van fijos en cada estilo; ASUS no deja cambiarlos por separado."), R(x, y, w, S(22)), 12.5f, T.faint); return y + S(24);
+    auto valid = [&](int cx, int cy) { auto a = m->val.find(cx), b = m->val.find(cy); return a != m->val.end() && b != m->val.end() && a->second.ok && b->second.ok && a->second.max >= 10 && b->second.max >= 10; };
+    auto place = [&](int cx, int cy, bool px) { if (!valid(cx, cy)) { text(TR(L"El monitor no da la posición. Prueba Volver a leer en su menú ···."), R(x, y, w, S(22)), 13, T.muted); y += S(28); return; }
+        auto c0 = px ? crossCenter(m) : std::pair<int, int>{0, 0};
+        for (int c : {cx, cy}) { auto v = m->val[c]; int mid = c == cx ? c0.first : c0.second; auto put = [=](int t) { userSet(m, c, std::clamp(t, 0, v.max)); redraw(); }; int sw = px ? w - S(84) : w;
+            slider(k0 + hex2(c), x, y, sw, wstring(c == cx ? L"Horizontal" : L"Vertical"), (float)-mid, (float)(v.max - mid), (float)(v.cur - mid), I2(v.cur - mid), T.acc, [=](float t) { put(mid + (int)lroundf(t)); });
+            if (px) { button(k0 + hex2(c) + L"-", R(x + w - S(74), y, S(34), S(32)), L"−", [=] { put(v.cur - 1); }, 5); button(k0 + hex2(c) + L"+", R(x + w - S(34), y, S(34), S(32)), L"+", [=] { put(v.cur + 1); }, 5); } y += S(45); }
+        if (px) { wstring s1 = TR(L"Centrar"), s2 = TR(L"Usar esta posición como centro"); button(k0 + L"center", R(x, y, S(110), S(34)), s1, [=] { userSet(m, cx, c0.first); userSet(m, cy, c0.second); }, 5);
+            if (m->val[cx].cur != c0.first || m->val[cy].cur != c0.second) button(k0 + L"setc", R(x + S(118), y, bw(s2, false, false), S(34)), s2, [=] { iset(L"Centro", model(m) + L":x", m->val[cx].cur); iset(L"Centro", model(m) + L":y", m->val[cy].cur); say(TR(L"Centro guardado para este monitor.")); redraw(); }, 3); y += S(42); } };
+    if (pick(0xEC, L"Crosshair", I_CROSS)) { if (on(0xEC)) place(0x95, 0x96, true); else { text(TR(L"Elige un estilo para poder moverlo."), R(x, y, w, S(22)), 13, T.muted); y += S(26); } y += S(6); }
+    bool t = pick(0xEE, TR(L"Temporizador"), I_CLOCK), f = pick(0xF6, TR(L"Contador de FPS"), I_SCREEN); if ((t || f) && (on(0xEE) || on(0xF6))) { text(on(0xEE) ? TR(L"Posición del temporizador") : TR(L"Posición del contador"), R(x, y, w, S(26)), 13.5f, T.muted); y += S(30); place(0x97, 0x98, false); }
+    if (!NoDraw) line((float)x, (float)y + S(4), (float)(x + w), (float)y + S(4), T.border, 1); y += S(14);
+    text(TR(L"Este monitor solo deja cambiar el estilo y la posición."), R(x, y, w, S(22)), 13, T.muted); y += S(22); text(TR(L"Para el tamaño, el color o la transparencia, haz uno a tu medida."), R(x, y, w, S(22)), 13, T.muted); y += S(30);
+    wstring own = TR(L"Hacer uno a mi medida"); button(k0 + L"own", R(x, y, bw(own), S(34)), own, [] { XTab = 1; Scroll = 0; iset(L"App", L"crosstab", 1); redraw(); }, 5); return y + S(40);
 }
 static int overlayPage(int x0, int y, int w) {
-    int g = S(14); bool two = w > S(680); int lw = two ? (w - g) * 45 / 100 : w, rw = two ? w - g - lw : w;
+    int g = S(44); bool two = w > S(680); int lw = two ? (w - g) * 45 / 100 : w, rw = two ? w - g - lw : w;
     int hl = box(x0, y, lw, [&](int ix, int yy, int iw) {
         int ph = S(two ? 300 : 230); RECT pv = R(ix, yy + S(4), iw, ph); if (!NoDraw) { static const DWORD bgs[] = {0xFF1B1E22, 0xFF6F8A5A, 0xFFC9B98F, 0xFFE9EDF2}; sync(); GpUsed = true; gp::GraphicsState st = G->Save(); { gp::GraphicsPath pa; shape(pa, (float)pv.left, (float)pv.top, (float)iw, (float)ph, 14 * K); G->SetClip(&pa, gp::CombineModeIntersect); }
             for (int i = 0; i < 4; i++) { gp::SolidBrush b(C(bgs[i])); G->FillRectangle(&b, (INT)(pv.left + (i % 2) * iw / 2), (INT)(pv.top + (i / 2) * ph / 2), iw / 2 + 1, ph / 2 + 1); }
             int e = xextent(), z = std::clamp(min(iw, ph) / (2 * e + 4), 1, 6); { gp::Bitmap tmp(iw, ph, PixelFormat32bppPARGB); { gp::Graphics tg(&tmp); drawCross(tg, iw / 2, ph / 2, z); } gp::ColorMatrix cm = {{{1,0,0,0,0},{0,1,0,0,0},{0,0,1,0,0},{0,0,0,X.v[X_OPAC] / 100.f,0},{0,0,0,0,1}}}; gp::ImageAttributes ia; ia.SetColorMatrix(&cm); G->DrawImage(&tmp, gp::Rect(pv.left, pv.top, iw, ph), 0, 0, iw, ph, gp::UnitPixel, &ia); }
             G->Restore(st); text(TR(L"Vista ampliada ×") + I2(z), R(ix, pv.bottom + S(6), iw, S(20)), 12.5f, T.faint); }
         yy = pv.bottom + S(34); MonP cm = crossMon(); combo(L"xmon", ix, yy, iw, TR(L"Pantalla"), cm ? monName(cm) : L"—", [](RECT b) { std::vector<std::pair<int, wstring>> it; int cur = -1; for (size_t i = 0; i < Mons.size(); i++) { it.push_back({(int)i, monName(Mons[i])}); if (Mons[i] == crossMon()) cur = (int)i; } int k = menu(it, cur, below(b)); if (k >= 0) { XMon = Mons[k]->id; iset(L"Crosshair", L"monitor", XMon); updateCross(); } }, nullptr, 80); yy += S(46);
-        button(L"xon", R(ix, yy, iw, S(42)), XOn ? TR(L"Quitar de la pantalla") : TR(L"Mostrar en pantalla"), toggleCross, XOn ? 2 : 1); yy += S(52); text(TR(L"Lo dibuja la app: necesita que siga abierta y el juego"), R(ix, yy, iw, S(18)), 12.5f, T.faint); text(TR(L"en ventana sin bordes."), R(ix, yy + S(18), iw, S(18)), 12.5f, T.faint); return yy + S(38); });
+        button(L"xon", R(ix, yy, iw, S(42)), XOn ? TR(L"Quitar de la pantalla") : TR(L"Mostrar en pantalla"), toggleCross, XOn ? 5 : 1); yy += S(52); text(TR(L"Lo dibuja la app: necesita que siga abierta y el juego"), R(ix, yy, iw, S(18)), 12.5f, T.faint); text(TR(L"en ventana sin bordes."), R(ix, yy + S(18), iw, S(18)), 12.5f, T.faint); return yy + S(38); });
     int x = two ? x0 + lw + g : x0, y2 = two ? y : y + hl + g;
     int hr = box(x, y2, rw, [&](int rx, int cy, int rwi) {
         struct Pre { const wchar_t* n; XH h; }; auto mk = [](std::array<int, 11> a) { XH h; for (int i = 0; i < 11; i++) h.v[i] = a[i]; return h; };
@@ -559,7 +595,7 @@ static int overlayPage(int x0, int y, int w) {
         for (auto& s : CrossSaved) { auto pr = s; chip(L"xs" + I2(pr.id), pr.name, [=] { loadX(L"Cross" + I2(pr.id)); crossChanged(); }, [=] { int k = menu({{0, TR(L"Guardar el actual aquí")}, {1, TR(L"Eliminar")}}, -1, cursor()); if (k == 0) { saveX(L"Cross" + I2(pr.id)); say(TR(L"Crosshair actualizado: ") + pr.name); } else if (k == 1) { idel(L"Crosshairs", I2(pr.id).c_str()); idel(L"Cross" + I2(pr.id)); CrossSaved.erase(std::remove_if(CrossSaved.begin(), CrossSaved.end(), [&](auto& q) { return q.id == pr.id; }), CrossSaved.end()); } }, 2); }
         { int b = bw(TR(L"Guardar"), true, false); flow(bx, cy, rx, rx + rwi, b, 42); RECT r = R(bx, cy, b, S(34)); button(L"xsave", r, TR(L"Guardar"), [=] { ask(r, TR(L"Mi crosshair"), [](const wstring& s) { saveX(L"Cross" + I2(addTo(CrossSaved, L"Crosshairs", s))); say(TR(L"Crosshair guardado: ") + s); }); }, 3, nullptr, true, I_PLUS); bx += b + S(8); }
         chip(L"xpng", XPng ? TR(L"Quitar imagen") : TR(L"Usar mi imagen…"), [] { if (XPng) { X.png.clear(); loadPng(); crossChanged(); return; } wchar_t f[MAX_PATH] = L""; OPENFILENAMEW o{}; o.lStructSize = sizeof o; o.hwndOwner = W; o.lpstrFilter = English ? L"Images\0*.png;*.gif;*.bmp;*.ico;*.jpg\0" : L"Imágenes\0*.png;*.gif;*.bmp;*.ico;*.jpg\0"; o.lpstrFile = f; o.nMaxFile = MAX_PATH; o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR; if (GetOpenFileNameW(&o)) { X.png = f; loadPng(); crossChanged(); } }, nullptr); cy += S(46);
-        auto xs = [&](int i, const wchar_t* n) { XR r = xrange(i); slider(L"x" + I2(i), rx, cy, rwi, n, (float)r.lo, (float)r.hi, (float)X.v[i], I2(X.v[i]), T.acc, [i](float v) { X.v[i] = (int)lroundf(v); crossChanged(); }); cy += S(35); };
+        auto xs = [&](int i, const wchar_t* n) { XR r = xrange(i); slider(L"x" + I2(i), rx, cy, rwi, n, (float)r.lo, (float)r.hi, (float)X.v[i], I2(X.v[i]), T.acc, [i](float v) { X.v[i] = (int)lroundf(v); crossChanged(); }); cy += S(44); };
         auto xt = [&](int i, const wchar_t* n) { toggle(L"x" + I2(i), rx, cy, rwi, n, X.v[i], [i] { X.v[i] = !X.v[i]; crossChanged(); }); cy += S(35); };
         if (XPng) xs(X_SCALE, TR(L"Tamaño")); else { cy = swatches(L"xc", rx, cy, {0x00FF66, 0x00FFFF, 0xFF2D2D, 0xFFFF00, 0xFF3DF2, 0xFFFFFF, 0xFF9F1A}, X.v[X_COLOR], [](DWORD c) { X.v[X_COLOR] = (int)c; crossChanged(); }, rx + rwi);
             xt(X_LINES, TR(L"Líneas")); if (X.v[X_LINES]) { xt(X_TSTYLE, TR(L"Sin línea de arriba (T)")); xs(X_LEN, TR(L"Largo")); xs(X_THICK, TR(L"Grosor")); xs(X_GAP, TR(L"Separación")); } xt(X_DOT, TR(L"Punto")); if (X.v[X_DOT]) xs(X_DOTSZ, TR(L"Tamaño punto")); xt(X_CIRCLE, TR(L"Círculo")); if (X.v[X_CIRCLE]) { xs(X_RADIUS, TR(L"Radio")); xs(X_RING, TR(L"Grosor círculo")); } xs(X_OUT, TR(L"Borde negro")); }
@@ -568,15 +604,15 @@ static int overlayPage(int x0, int y, int w) {
 }
 static bool hasNative(const MonP& m) { for (int c : {0xEC, 0xEE, 0xF6}) { auto f = feat(m, c); if (f && f->sec == S_GAME) return true; } return false; }
 static int pageCross(int x0, int y, int w) {
-    std::vector<int> nat; for (size_t i = 0; i < Mons.size(); i++) if (hasNative(Mons[i])) nat.push_back((int)i); int g = S(14);
-    if (!nat.empty()) { const wchar_t* n[] = {TR(L"En el monitor (nativo)"), TR(L"En pantalla (a tu medida)")}; int x = x0; for (int i = 0; i < 2; i++) { int b = bw(n[i], true); flow(x, y, x0, x0 + w, b, 46); button(L"xt" + I2(i), R(x, y, b, S(38)), n[i], [i] { XTab = i; Scroll = 0; iset(L"App", L"crosstab", i); }, XTab == i ? 1 : 0, nullptr, true, i ? I_CROSS : I_SCREEN); x += b + S(8); } y += S(38) + g; }
+    std::vector<int> nat; for (size_t i = 0; i < Mons.size(); i++) if (hasNative(Mons[i])) nat.push_back((int)i); int g = S(14); y += S(8);
+    if (!nat.empty()) { const wchar_t* n[] = {TR(L"En el monitor (nativo)"), TR(L"En pantalla (a tu medida)")}; int x = x0; for (int i = 0; i < 2; i++) { int b = bw(n[i], true); flow(x, y, x0, x0 + w, b, 46); button(L"xt" + I2(i), R(x, y, b, S(38)), n[i], [i] { XTab = i; Scroll = 0; iset(L"App", L"crosstab", i); }, XTab == i ? 2 : 0, nullptr, true, i ? I_CROSS : I_SCREEN); x += b + S(8); } y += S(38) + g; }
     if (nat.empty() || XTab == 1) return overlayPage(x0, y, w);
     for (int i : nat) y += box(x0, y, min(w, S(820)), [&](int a, int b, int c) { return nativeBody(Mons[i], i, a, b, c); }) + g; return y;
 }
 using Body = std::function<int(int, int, int)>;
 // Fila de tarjetas con el mismo ancho y la misma altura
 static int row(int x0, int y, int w, const std::vector<Body>& fs) {
-    int g = S(14), n = (int)fs.size(); if (w < S(760)) { for (auto& f : fs) y += box(x0, y, w, f) + g; return y; } int cw = (w - g * (n - 1)) / n, hh = 0; bool nd = NoDraw; NoDraw = true; size_t k = Items.size(); for (auto& f : fs) hh = max(hh, f(0, 0, cw - 2 * S(18)) + S(28)); Items.resize(k); NoDraw = nd;
+    int g = S(56), n = (int)fs.size(); if (w < S(760)) { for (auto& f : fs) y += box(x0, y, w, f) + g; return y; } int cw = (w - g * (n - 1)) / n, hh = 0; bool nd = NoDraw; NoDraw = true; size_t k = Items.size(); for (auto& f : fs) hh = max(hh, f(0, 0, cw - 2 * S(18)) + S(28)); Items.resize(k); NoDraw = nd;
     for (int i = 0; i < n; i++) box(x0 + i * (cw + g), y, i == n - 1 ? w - i * (cw + g) : cw, fs[i], hh); return y + hh + g;
 }
 static int pageSettings(int x0, int y, int w) {
@@ -584,8 +620,8 @@ static int pageSettings(int x0, int y, int w) {
     Body look = [&](int x, int cy, int c) { cy = title(x, cy, c, TR(L"Apariencia")); auto th = [](bool gl) { T.glass = gl; applyTheme(); applyGlass(); saveTheme(); }; int h = (c - S(8)) / 2;
         button(L"tO", R(x, cy, h, S(38)), TR(L"Negro OLED"), [=] { th(false); }, T.glass ? 0 : 2); button(L"tG", R(x + h + S(8), cy, c - h - S(8), S(38)), TR(L"Cristal"), [=] { th(true); }, T.glass ? 2 : 0); cy += S(48);
         std::vector<DWORD> cs; for (auto& a : ACCENTS) cs.push_back(a.first); cy = swatches(L"ac", x, cy, cs, T.accent, [](DWORD q) { T.accent = 0xFF000000 | q; applyTheme(); saveTheme(); }, x + c);
-        if (T.glass) { slider(L"see", x, cy, c, TR(L"Transparencia"), 0, 100, (float)T.see, I2(T.see), T.acc, [](float v) { T.see = (int)lroundf(v); applyTheme(); saveTheme(); }); cy += S(38); }
-        slider(L"rad", x, cy, c, TR(L"Esquinas"), 0, 28, (float)T.radius, I2(T.radius), T.acc, [](float v) { T.radius = (int)lroundf(v); saveTheme(); }); cy += S(38);
+        if (T.glass) { slider(L"see", x, cy, c, TR(L"Transparencia"), 0, 100, (float)T.see, I2(T.see), T.acc, [](float v) { T.see = (int)lroundf(v); applyTheme(); saveTheme(); }); cy += S(46); }
+        slider(L"rad", x, cy, c, TR(L"Esquinas"), 0, 28, (float)T.radius, I2(T.radius), T.acc, [](float v) { T.radius = (int)lroundf(v); saveTheme(); }); cy += S(46);
         combo(L"lang", x, cy, c, TR(L"Idioma"), English ? L"English" : L"Español", [](RECT b) { int k = menu({{1, L"English"}, {0, L"Español"}}, English, below(b)); if (k >= 0) { setLang(k == 1); iset(L"App", L"idioma", k ? L"en" : L"es"); } }); cy += S(38);
         combo(L"size", x, cy, c, TR(L"Tamaño"), I2(T.size) + L" %", [](RECT b) { std::vector<std::pair<int, wstring>> it; for (int s : {80, 90, 100, 110, 125, 150}) it.push_back({s, I2(s) + L" %"}); int k = menu(it, T.size, below(b)); if (k > 0) { T.size = k; saveTheme(); updateScale(); } }); cy += S(38);
         combo(L"wght", x, cy, c, TR(L"Letra"), T.weight ? L"Normal" : TR(L"Fina"), [](RECT b) { int k = menu({{0, TR(L"Fina")}, {1, L"Normal"}}, T.weight, below(b)); if (k >= 0) { T.weight = k; saveTheme(); } }); cy += S(38);
@@ -598,24 +634,25 @@ static int pageSettings(int x0, int y, int w) {
         toggle(L"exp", x, cy, c, TR(L"Mostrar funciones sin identificar"), ShowExp, [] { ShowExp = !ShowExp; iset(L"App", L"experimental", ShowExp); }, TR(L"Códigos que el monitor declara y nadie documenta.")); return cy + S(48); };
     y = row(x0, y, w, {look, start});
     y += box(x0, y, w, [&](int x, int cy, int c) { cy = title(x, cy, c, TR(L"Modos"), TR(L"Un solo ajuste por modo; la app calcula el valor de cada panel.")); int g = S(34), cw = wide ? (c - 2 * g) / 3 : c, y0 = cy, i = 0;
-        for (int n : {3, 2, 1}) { int cx = wide ? x + i * (cw + g) : x, yy = wide ? y0 : cy; if (!NoDraw && wide && i) line((float)(cx - g / 2), (float)yy, (float)(cx - g / 2), (float)(yy + S(116)), T.border, 1); icon(MICON[n], cx + S(10.f), yy + S(17.f), 9 * K, T.ink); text(TR(MODE_NAME[n]), R(cx + S(28), yy, cw, S(34)), 15, T.text, true); int bb = S(92); button(L"ma" + I2(n), R(cx + cw - bb, yy + S(1), bb, S(32)), ModeOn == n ? TR(L"Activo") : TR(L"Activar"), [n] { setMode(ModeOn == n ? 0 : n); }, ModeOn == n ? 2 : 0); yy += S(42);
+        for (int n : {3, 2, 1}) { int cx = wide ? x + i * (cw + g) : x, yy = wide ? y0 : cy; if (!NoDraw && wide && i) line((float)(cx - g / 2), (float)yy, (float)(cx - g / 2), (float)(yy + S(116)), T.border, 1); modeArt(n, cx + S(12.f), yy + S(17.f), 12 * K, 1, 0, T.text); text(TR(MODE_NAME[n]), R(cx + S(34), yy, cw, S(34)), 17, T.text, 2); int bb = S(92); button(L"ma" + I2(n), R(cx + cw - bb, yy + S(1), bb, S(32)), ModeOn == n ? TR(L"Activo") : TR(L"Activar"), [n] { setMode(ModeOn == n ? 0 : n); }, ModeOn == n ? 2 : 0); yy += S(42);
             auto live = [n] { iset(L"Modos", wstring(MKEY[n]) + L"Nits", MC[n].nits); iset(L"Modos", wstring(MKEY[n]) + L"Calor", MC[n].warm); idel(modeSec(n)); if (ModeOn == n) setMode(n, true); }; slider(L"mn" + I2(n), cx, yy, cw, TR(L"Nits aprox."), 40, 300, (float)MC[n].nits, I2(MC[n].nits), T.acc, [=](float v) { MC[n].nits = (int)lroundf(v); live(); }, nullptr, 84); yy += S(37); slider(L"mw" + I2(n), cx, yy, cw, TR(L"Calidez"), 0, 100, (float)MC[n].warm, I2(MC[n].warm), C(0xFFFF9F43), [=](float v) { MC[n].warm = (int)lroundf(v); live(); }, nullptr, 84); cy = yy + S(44); i++; }
         if (!NoDraw) line((float)x, (float)cy, (float)(x + c), (float)cy, T.border, 1); cy += S(8); toggle(L"an", x, cy, wide ? cw : c, TR(L"Noche automática"), AutoNight, [] { AutoNight = !AutoNight; iset(L"Modos", L"auto", AutoNight); NightWas = -1; autoNight(); });
         if (AutoNight) { auto hour = [&](const wchar_t* k, const wchar_t* n, int& v, const wchar_t* ik, int cx, int yy) { int* pv = &v; combo(k, cx, yy, cw, n, I2(v) + L":00", [=](RECT b) { std::vector<std::pair<int, wstring>> it; for (int i = 0; i < 24; i++) it.push_back({i, I2(i) + L":00"}); int q = menu(it, *pv, below(b)); if (q >= 0) { *pv = q; iset(L"Modos", ik, q); NightWas = -1; autoNight(); } }, nullptr, 84); }; if (!wide) cy += S(38); hour(L"h1", TR(L"Desde"), NightFrom, L"desde", wide ? x + cw + g : x, cy); if (!wide) cy += S(38); hour(L"h2", TR(L"Hasta"), NightTo, L"hasta", wide ? x + 2 * (cw + g) : x, cy); } return cy + S(ROW); }) + S(14);
     y += box(x0, y, w, [&](int x, int cy, int c) { cy = title(x, cy, c, TR(L"Atajos"), TR(L"Clic para cambiarlo. Esc cancela, Supr lo quita.")); int g = S(34), cw = wide ? (c - g) / 2 : c, i = 0, n = HK_N + 2, half = (n + 1) / 2, y0 = cy;
         auto cell = [&](int k) { return POINT{wide ? x + (k / half) * (cw + g) : x, y0 + (wide ? k % half : k) * S(40)}; };
-        for (; i < HK_N; i++) { POINT p = cell(i); text(TR(HKs[i].name), R(p.x, p.y, cw - S(176), S(34)), 13.5f, T.muted); button(L"hk" + I2(i), R(p.x + cw - S(168), p.y, S(168), S(34)), Cap == i ? TR(L"Pulsa las teclas…") : comboText(HKs[i]), [i] { Cap = i; unhook(); }, Cap == i ? 2 : 0); }
+        for (; i < HK_N; i++) { POINT p = cell(i); text(TR(HKs[i].name), R(p.x, p.y, cw - S(176), S(34)), 13.5f, T.muted); button(L"hk" + I2(i), R(p.x + cw - S(168), p.y, S(168), S(34)), Cap == i ? TR(L"Pulsa las teclas…") : comboText(HKs[i]), [i] { Cap = i; unhook(); }, Cap == i ? 2 : 5); }
         POINT p = cell(i++); text(TR(L"Perfiles 1 a 9"), R(p.x, p.y, cw - S(176), S(34)), 13.5f, T.muted); text(L"Ctrl + Alt + F1 … F9", R(p.x + cw - S(168), p.y, S(168), S(34)), 13.5f, T.text, false, 1); p = cell(i); slider(L"stp", p.x, p.y, cw, TR(L"Paso de brillo"), 1, 20, (float)Step, I2(Step), T.acc, [](float v) { Step = (int)lroundf(v); iset(L"App", L"paso", Step); }); return y0 + (wide ? half : n) * S(40) - S(6); }) + S(14);
     return y;
 }
 // Registro: novedades de cada version y actividad de la app
 static int pageLog(int x0, int y, int w) {
-    const wchar_t* n[] = {TR(L"Novedades"), TR(L"Actividad")}; int x = x0; for (int i = 0; i < 2; i++) { int b = bw(n[i]); button(L"lg" + I2(i), R(x, y, b, S(38)), n[i], [i] { LogTab = i; Scroll = 0; }, LogTab == i ? 1 : 0); x += b + S(8); } { wstring s = TR(L"Reportar un problema"); button(L"rep1", R(x, y, bw(s), S(38)), s, [] { report(nullptr); }, 3); }
-    if (LogTab == 1) { int b = bw(TR(L"Abrir archivo")); button(L"lgo", R(x0 + w - b, y, b, S(38)), TR(L"Abrir archivo"), [] { ShellExecuteW(W, L"open", LogPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL); }, 3); } y += S(52);
+    y += S(8);
+    const wchar_t* n[] = {TR(L"Novedades"), TR(L"Actividad")}; int x = x0; for (int i = 0; i < 2; i++) { int b = bw(n[i]); button(L"lg" + I2(i), R(x, y, b, S(38)), n[i], [i] { LogTab = i; Scroll = 0; }, LogTab == i ? 2 : 0); x += b + S(8); } { wstring s = TR(L"Reportar un problema"); button(L"rep1", R(x, y, bw(s), S(38)), s, [] { report(nullptr); }, 3); }
+    if (LogTab == 1) { int b = bw(TR(L"Abrir archivo")); button(L"lgo", R(x0 + w - b, y, b, S(38)), TR(L"Abrir archivo"), [] { ShellExecuteW(W, L"open", LogPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL); }, 5); } y += S(52);
     if (LogTab == 1) return y + box(x0, y, w, [&](int a, int cy, int c) { if (Log.empty()) { text(TR(L"Sin actividad todavía."), R(a, cy, c, S(28)), 13.5f, T.muted); return cy + S(28); } for (size_t i = Log.size(); i-- > 0;) { text(Log[i].substr(0, 16), R(a, cy, S(124), S(26)), 13, T.faint); text(Log[i].substr(min((size_t)17, Log[i].size())), R(a + S(132), cy, c - S(132), S(26)), 13.5f, T.text); cy += S(27); } return cy; }) + S(14);
     static std::vector<wstring> lines; static bool inEn; if (inEn != English) { inEn = English; lines.clear(); } if (lines.empty()) { HRSRC r = FindResourceW(HI, MAKEINTRESOURCEW(English ? 111 : 110), RT_RCDATA); const char* p = (const char*)LockResource(LoadResource(HI, r)); int sz = (int)SizeofResource(HI, r), k = MultiByteToWideChar(CP_UTF8, 0, p, sz, nullptr, 0); wstring t(k, 0); MultiByteToWideChar(CP_UTF8, 0, p, sz, &t[0], k); wstring l; for (wchar_t ch : t + L"\n") if (ch == L'\n') { if (!l.empty()) lines.push_back(l); l.clear(); } else if (ch != L'\r') l += ch; }
     for (size_t i = 0; i < lines.size();) { if (lines[i].rfind(L"## ", 0)) { i++; continue; } size_t e = i + 1; while (e < lines.size() && lines[e].rfind(L"## ", 0)) e++;
-        y += box(x0, y, w, [&](int a, int cy, int c) { wstring h = lines[i]; size_t q = h.find(L']'); wstring v = L"v" + h.substr(4, q - 4), d = h.substr(min(h.size(), q + 4)); text(v, R(a, cy, c, S(28)), 17, T.text, true); int vx = a + width(v, 17, true) + S(12); if (v == wstring(L"v") + VERSION) { Col tint = T.tint; int tw = width(TR(L"Instalada"), 12, true) + S(18); rrect(R(vx, cy + S(4), tw, S(21)), (float)S(8), &tint); text(TR(L"Instalada"), R(vx, cy + S(4), tw, S(21)), 12, T.ink, true, 1); } text(d, R(a, cy, c, S(28)), 12.5f, T.faint, false, 2); cy += S(36);
+        y += box(x0, y, w, [&](int a, int cy, int c) { wstring h = lines[i]; size_t q = h.find(L']'); wstring v = L"v" + h.substr(4, q - 4), d = h.substr(min(h.size(), q + 4)); text(v, R(a, cy, c, S(28)), 17, T.text, true); int vx = a + width(v, 17, true) + S(12); if (v == wstring(L"v") + VERSION) { int tw = width(TR(L"Instalada"), 12, true) + S(18); text(TR(L"Instalada"), R(vx, cy + S(4), tw, S(21)), 12, T.ink, true, 1); } text(d, R(a, cy, c, S(28)), 12.5f, T.faint, false, 2); cy += S(36);
             for (size_t k = i + 1; k < e; k++) { wstring l = lines[k].rfind(L"- ", 0) == 0 ? lines[k].substr(2) : lines[k]; dot(a + 5 * K, cy + 11 * K, 2.4f * K, T.acc); cy = para(l, a + S(18), cy, c - S(18), 14, T.text) + S(5); } return cy; }) + S(14); i = e; }
     return y;
 }
@@ -636,21 +673,21 @@ static void paint(gp::Graphics& g, int w, int h) {
     static LARGE_INTEGER fq, last; if (!fq.QuadPart) QueryPerformanceFrequency(&fq); LARGE_INTEGER now; QueryPerformanceCounter(&now); Dt = Moving ? min(.05f, (float)(now.QuadPart - last.QuadPart) / fq.QuadPart) : .016f; last = now; Moving = false;
     G = &g; NoDraw = false; Items.clear(); g.SetSmoothingMode(gp::SmoothingModeAntiAlias); g.SetPixelOffsetMode(gp::PixelOffsetModeHalf); { int al = T.bg.GetA(); uint32_t px = ((uint32_t)al << 24) | ((T.bg.GetR() * al / 255) << 16) | ((T.bg.GetG() * al / 255) << 8) | (T.bg.GetB() * al / 255); std::fill_n((uint32_t*)CV.bits, (size_t)w * h, px); }
     if (AskLang) { CV.cl = 0; CV.cr = w; CV.ct = 0; CV.cb = h; Clip = {0, 0, w, h}; ContentH = 0; welcome(w, h); winButtons(w); if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM); return; }
-    int top = S(62), foot = S(32), m = S(18); Clip = {0, top, w, h - foot}; g.SetClip(gp::Rect(0, top, w, max(1, h - foot - top))); CV.cl = 0; CV.cr = w; CV.ct = top; CV.cb = h - foot;
-    int slide = (int)(anim(L"page", 0, 20) * 22 * K), y = top - Scroll + slide; int end = Tab == 0 ? pageMonitors(m, y, w - 2 * m) : Tab == 1 ? pageCross(m, y, w - 2 * m) : Tab == 2 ? pageSettings(m, y, w - 2 * m) : pageLog(m, y, w - 2 * m); ContentH = end - slide + Scroll - top;
+    int top = S(62), foot = S(32), m = S(28); Clip = {0, top, w, h - foot}; g.SetClip(gp::Rect(0, top, w, max(1, h - foot - top))); CV.cl = 0; CV.cr = w; CV.ct = top; CV.cb = h - foot;
+    int slide = (int)(anim(L"page", 0, 11) * 34 * K), y = top - Scroll + slide; int end = Tab == 0 ? pageMonitors(m, y, w - 2 * m) : Tab == 1 ? pageCross(m, y, w - 2 * m) : Tab == 2 ? pageSettings(m, y, w - 2 * m) : pageLog(m, y, w - 2 * m); ContentH = end - slide + Scroll - top;
     int view = h - foot - top, mx = max(0, ContentH - view); if (Scroll > mx) { Scroll = mx; redraw(); }
     if (mx > 0) { int bh = max(S(30), view * view / ContentH), by = top + (view - bh) * Scroll / mx; rrect(R(w - S(9), by, S(5), bh), (float)S(3), &T.off); }
     g.ResetClip(); CV.ct = 0; CV.cb = h; int x = m; const wchar_t* tabs[] = {TR(L"Monitores"), L"Crosshair", TR(L"Ajustes")}; const int ti[] = {I_SCREEN, I_CROSS, I_GEAR};
-    if (AppIco) { static gp::Bitmap* ico; static int sz; if (!ico || sz != S(34)) { delete ico; sz = S(34); ico = new gp::Bitmap(sz, sz, PixelFormat32bppPARGB); gp::Bitmap b(AppIco); gp::Graphics q(ico); q.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic); q.DrawImage(&b, 0, 0, sz, sz); } gdi()->DrawImage(ico, x, S(13), sz, sz); x += S(44); } if (w > S(620)) { text(APP, R(x, S(9), S(120), S(24)), 16, T.text, true); wstring v = wstring(L"v") + VERSION; int vw = width(v, 11.5f, true) + S(14); RECT vr = R(x, S(34), vw, S(18)); Item it; it.key = L"ver"; it.r = R(x - S(2), S(8), width(APP, 16, true) + S(4), S(46)); it.scrolls = false; it.click = [] { LogTab = 0; Tab = 3; Scroll = 0; if (T.anim) An[L"page"] = 1; }; Items.push_back(it);
-        float hv = hov(L"ver"); Col bg = fade(T.tint, mix(T.card, T.acc, .34f), hv); rrect(vr, (float)S(7), Tab == 3 ? &T.acc : &bg); text(v, vr, 11.5f, Tab == 3 ? T.onAcc : T.ink, true, 1); ring(L"ver", vr, (float)S(7)); x += width(APP, 16, true) + S(20); }
-    for (int i = 0; i < 3; i++) { bool lab = w > S(520); int b = lab ? bw(tabs[i], true) : S(44); button(L"tab" + I2(i), R(x, S(12), b, S(36)), lab ? tabs[i] : L"", [i] { if (Tab != i) { Tab = i; Scroll = 0; if (T.anim) An[L"page"] = 1; } }, Tab == i ? 4 : 3, nullptr, false, ti[i]); x += b + S(4); }
+    if (AppIco) { static gp::Bitmap* ico; static int sz; if (!ico || sz != S(34)) { delete ico; sz = S(34); ico = new gp::Bitmap(sz, sz, PixelFormat32bppPARGB); gp::Bitmap b(AppIco); gp::Graphics q(ico); q.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic); q.DrawImage(&b, 0, 0, sz, sz); } gdi()->DrawImage(ico, x, S(13), sz, sz); x += S(44); } if (w > S(620)) { text(APP, R(x, S(9), S(140), S(24)), 18, T.text, 2); wstring v = wstring(L"v") + VERSION; int vw = width(v, 11.5f, true) + S(14); RECT vr = R(x, S(34), vw, S(18)); Item it; it.key = L"ver"; it.r = R(x - S(2), S(8), width(APP, 18, 2) + S(4), S(46)); it.scrolls = false; it.click = [] { LogTab = 0; Tab = 3; Scroll = 0; if (T.anim) An[L"page"] = 1; }; Items.push_back(it);
+        float hv = hov(L"ver"); Col bg = fade(T.tint, mix(T.card, T.acc, .34f), hv); (void)bg; text(v, R(vr.left, vr.top - S(1), vw, S(18)), 12, Tab == 3 ? T.acc : fade(T.faint, T.acc, hv), true); ring(L"ver", vr, (float)S(7)); x += width(APP, 18, 2) + S(34); }
+    for (int i = 0; i < 3; i++) { bool lab = w > S(520); int b = lab ? bw(tabs[i], true) : S(44); BtnPx = 15; if (lab) b = bw(tabs[i], true); button(L"tab" + I2(i), R(x, S(12), b, S(36)), lab ? tabs[i] : L"", [i] { if (Tab != i) { Tab = i; Scroll = 0; if (T.anim) An[L"page"] = 1; } }, Tab == i ? 4 : 0, nullptr, false, ti[i]); BtnPx = 13.5f; x += b + S(8); }
     winButtons(w);
-    text(!Notice.empty() ? Notice : Tab == 0 ? TR(L"Clic en un número para escribirlo · Clic derecho en un control, modo o perfil para más opciones") : L"", R(m, h - foot, w - 2 * m, foot - S(4)), 12.5f, Notice.empty() ? T.faint : NoticeBad ? T.warn : T.text);
+    text(!Notice.empty() ? Notice : Tab == 0 ? TR(L"Arrastra una pantalla hacia arriba o abajo para cambiar su brillo · Clic en un número para escribirlo · Clic derecho en un control, modo o perfil para más opciones") : L"", R(m, h - foot, w - 2 * m, foot - S(4)), 12.5f, Notice.empty() ? T.faint : NoticeBad ? T.warn : T.text);
     if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM);
 }
 static HDC BufDC; static HBITMAP BufBm; static int BufW, BufH;
 static void sleepMode(bool on) {      // ventana oculta: suelta el lienzo y la memoria, y pide a Windows el modo eficiente
-    if (on && !Eco) return; if (on) { if (BufDC) { DeleteDC(BufDC); BufDC = nullptr; } if (BufBm) { DeleteObject(BufBm); BufBm = nullptr; } BufW = BufH = 0; KillTimer(W, TM_ANIM); for (auto f : {&FLight, &FReg, &FMed}) f->cache.clear(); An.clear(); }
+    if (on && !Eco) return; if (on) { if (BufDC) { DeleteDC(BufDC); BufDC = nullptr; } if (BufBm) { DeleteObject(BufBm); BufBm = nullptr; } BufW = BufH = 0; KillTimer(W, TM_ANIM); for (auto f : {&FLight, &FReg, &FMed, &FBlack}) f->cache.clear(); An.clear(); }
     struct { ULONG ver, ctl, st; } p{1, 1, on ? 1u : 0u}; typedef BOOL(WINAPI * Fn)(HANDLE, int, void*, DWORD); static auto fn = (Fn)(void*)GetProcAddress(GetModuleHandleW(L"kernel32"), "SetProcessInformation"); if (fn) fn(GetCurrentProcess(), 4, &p, sizeof p); if (on) SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
 }
 static void onPaint(HWND h) {
@@ -697,10 +734,11 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_GETMINMAXINFO: { auto* m = (MINMAXINFO*)l; m->ptMinTrackSize = {S(400), S(420)}; return 0; }
     case WM_DDC: { std::unique_ptr<DdcMsg> d((DdcMsg*)l); onDdc(d.get()); return 0; }
     case WM_MOUSEMOVE: { Mouse = {GET_X_LPARAM(l), GET_Y_LPARAM(l)}; if (!Tracking) { TRACKMOUSEEVENT t{sizeof t, TME_LEAVE, h, 0}; TrackMouseEvent(&t); Tracking = true; }
-        if (!Drag.empty()) { if (auto i = byKey(Drag)) { slideTo(i, Mouse.x); UpdateWindow(h); } return 0; } auto i = at(Mouse); wstring k = i ? i->key : L""; if (k != Hot) { Hot = k; redraw(); } return 0; }
+        if (!Drag.empty()) { if (auto i = byKey(Drag)) { if (i->vert) nudge(i, roundf(DragV + (DragY - Mouse.y) * (i->hi - i->lo) / (float)max(1L, i->r.bottom - i->r.top)) - i->v); else slideTo(i, Mouse.x); UpdateWindow(h); } return 0; } auto i = at(Mouse); wstring k = i ? i->key : L""; if (k != Hot) { Hot = k; redraw(); } return 0; }
     case WM_MOUSELEAVE: Tracking = false; if (!Hot.empty()) { Hot.clear(); redraw(); } return 0;
     case WM_SETCURSOR: if (LOWORD(l) == HTCLIENT) { POINT p; GetCursorPos(&p); ScreenToClient(h, &p); auto i = at(p); SetCursor(LoadCursorW(nullptr, i && i->slider && PtInRect(&i->num, p) ? IDC_IBEAM : i ? IDC_HAND : IDC_ARROW)); return TRUE; } break;
     case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: { SetFocus(h); endEdit(true); ShowFocus = false; POINT p{GET_X_LPARAM(l), GET_Y_LPARAM(l)}; auto i = at(p); if (!i) { redraw(); return 0; } Focus = i->key; if (Cap >= 0) { Cap = -1; hook(); }
+        if (i->vert && !PtInRect(&i->num, p)) { DragY = p.y; DragV = i->v; wstring dk = i->key; if (i->click) { auto f = i->click; f(); } Drag = dk; SetCapture(h); redraw(); return 0; }
         if (i->slider) { if (PtInRect(&i->num, p)) { auto set = i->set; float lo = i->lo, hi = i->hi; RECT r = i->num; r.left -= S(16); ask(r, I2((int)lroundf(i->v)), [=](const wstring& s) { wchar_t* e; long v = wcstol(s.c_str(), &e, 10); if (e != s.c_str()) set(std::clamp((float)v, lo, hi)); }); }
             else if (p.x >= i->track.left - S(10)) { Drag = i->key; SetCapture(h); slideTo(i, p.x); } } else if (i->click) { flash(i->key); auto f = i->click; f(); } redraw(); return 0; }
     case WM_LBUTTONUP: if (!Drag.empty()) { Drag.clear(); ReleaseCapture(); redraw(); } return 0; case WM_CAPTURECHANGED: Drag.clear(); return 0;
@@ -725,7 +763,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     }
     return DefWindowProcW(h, msg, w, l);
 }
-static void loadFonts() { std::pair<int, FontFace*> l[] = {{101, &FLight}, {102, &FMed}, {103, &FReg}}; for (auto& [id, f] : l) { HRSRC r = FindResourceW(HI, MAKEINTRESOURCEW(id), RT_RCDATA); void* p = LockResource(LoadResource(HI, r)); f->load(p); DWORD c; if (id == 101) AddFontMemResourceEx(p, SizeofResource(HI, r), nullptr, &c); } }
+static void loadFonts() { std::pair<int, FontFace*> l[] = {{101, &FLight}, {102, &FMed}, {103, &FReg}, {104, &FBlack}}; for (auto& [id, f] : l) { HRSRC r = FindResourceW(HI, MAKEINTRESOURCEW(id), RT_RCDATA); void* p = LockResource(LoadResource(HI, r)); f->load(p); DWORD c; if (id == 101) AddFontMemResourceEx(p, SizeofResource(HI, r), nullptr, &c); } }
 int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR cmd, int) {
     HI = hi; HANDLE one = CreateMutexW(nullptr, TRUE, L"MoniQuick_Unico"); if (GetLastError() == ERROR_ALREADY_EXISTS) {
         HWND o = FindWindowW(CLS, nullptr); wchar_t mine[MAX_PATH], other[MAX_PATH] = L""; GetModuleFileNameW(nullptr, mine, MAX_PATH); DWORD pid = 0, tid = GetWindowThreadProcessId(o, &pid), n = MAX_PATH; HANDLE pr = o ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid) : nullptr; if (pr) QueryFullProcessImageNameW(pr, 0, other, &n);

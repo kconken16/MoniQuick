@@ -168,7 +168,7 @@ static const std::unordered_map<std::wstring_view, const wchar_t*> EN = {
     {L"Sin actividad todavía.", L"No activity yet."},
     {L"Instalada", L"Installed"},
     {L"Ajustes", L"Settings"},
-    {L"Clic en un número para escribirlo · Clic derecho en un control, modo o perfil para más opciones", L"Click a number to type it · Right-click a control, mode or profile for more options"},
+    {L"Arrastra una pantalla hacia arriba o abajo para cambiar su brillo · Clic en un número para escribirlo · Clic derecho en un control, modo o perfil para más opciones", L"Drag a screen up or down to change its brightness · Click a number to type it · Right-click a control, mode or profile for more options"},
     {L" no aceptó ", L" did not accept "},
     {L". Pon Temperatura en Usuario.", L". Set Color temp. to User."},
     {L". El modo de imagen actual lo bloquea.", L". The current picture mode locks it."},
@@ -280,5 +280,12 @@ static const std::unordered_map<std::wstring_view, const wchar_t*> EN = {
     {L"Será público. No lleva el número de serie ni datos tuyos. Esto es lo que se envía:", L"It will be public. It has no serial number or personal data. This is what gets sent:"},
     {L"¿Abrir GitHub?", L"Open GitHub?"},
     {L"Envíame el modelo para agregarlo.", L"Send me the model so I can add it."},
+    {L"El monitor no da la posición. Prueba Volver a leer en su menú ···.", L"The monitor doesn't give its position. Try Read again in its ··· menu."},
+    {L"Usar esta posición como centro", L"Use this position as center"},
+    {L"Centro guardado para este monitor.", L"Center saved for this monitor."},
+    {L"Elige un estilo para poder moverlo.", L"Pick a style to move it."},
+    {L"Este monitor solo deja cambiar el estilo y la posición.", L"This monitor only lets you change the style and position."},
+    {L"Para el tamaño, el color o la transparencia, haz uno a tu medida.", L"For size, color or transparency, make your own."},
+    {L"Hacer uno a mi medida", L"Make my own"},
 };
 inline const wchar_t* TR(const wchar_t* s) { if (!English) return s; auto i = EN.find(s); return i == EN.end() ? s : i->second; }
