@@ -2,13 +2,13 @@
 
 **English** · [Español](README.es.md)
 
-<img src="docs/banner.png" alt="Moni Quick 2.5 beta. Your crosshair and all your monitors, in one app." width="100%">
+<img src="docs/banner.png" alt="Moni Quick 2.6 beta. Your crosshair and all your monitors, in one app." width="100%">
 
 **A crosshair made your way, and control of all your monitors.**<br>
 Came just for the crosshair? Use it for that. It also sets the brightness, color and input of every monitor you have.<br>
 One `.exe` for Windows, nothing to install.
 
-<img src="docs/b-version.svg" alt="version 2.5.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 1 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
+<img src="docs/b-version.svg" alt="version 2.6.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 1 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="updates built in">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
@@ -99,6 +99,13 @@ One of the best things in Moni Quick: it changes the **native** crosshair, the o
 
 Both take any color you like, and in Glass you also choose the transparency.
 
+## It updates itself
+<img src="docs/actualizar.png" alt="A new version is here: version 2.6.0, what changed and the Update now button" width="100%">
+
+When a new version is out, a notice shows up in the corner. Click it, read what changed and choose **Update now**: the app downloads it, checks that it matches the file published here and reopens. If something fails, you keep the version you had.
+
+From 2.6 on. Older versions need one last manual download.
+
 ## A mode for every moment
 <img src="docs/modos.png" alt="Day 200 nits, Work 120 nits, Night 50 nits" width="100%">
 
@@ -169,7 +176,7 @@ No, they are approximate. To fine-tune them, type your panel's peak in the monit
 Codes your monitor lists and nobody documents. They are hidden by default. Use them at your own risk.
 
 **Does it use the internet?**
-No. It only opens your browser if you choose to report a problem.
+Only to check GitHub for a new version and download it when you say so. It sends none of your data. You can turn it off in **Settings**.
 
 **Where is my data stored?**
 In `%APPDATA%\MoniQuick`, on your PC.

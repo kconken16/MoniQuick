@@ -2,13 +2,13 @@
 
 [English](README.md) · **Español**
 
-<img src="docs/banner-es.png" alt="Moni Quick 2.5 beta. Tu crosshair y todos tus monitores, en un solo programa." width="100%">
+<img src="docs/banner-es.png" alt="Moni Quick 2.6 beta. Tu crosshair y todos tus monitores, en un solo programa." width="100%">
 
 **Un crosshair a tu medida y el control de todos tus monitores.**<br>
 ¿Solo lo quieres para el crosshair? Úsalo para eso. También ajusta el brillo, el color y la entrada de cada monitor que tengas.<br>
 Un único `.exe` para Windows, sin instalar nada.
 
-<img src="docs/b-version-es.svg" alt="versión 2.5.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 1 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="no usa internet">
+<img src="docs/b-version-es.svg" alt="versión 2.6.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 1 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="se actualiza sola">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi-es.svg" alt="Invítame un café en Ko-fi" height="40"></a>
 
@@ -99,6 +99,13 @@ De lo mejor que tiene Moni Quick: cambia el crosshair **nativo**, el que dibuja 
 
 Los dos aceptan el color que quieras, y en Cristal también eliges la transparencia.
 
+## Se actualiza sola
+<img src="docs/actualizar-es.png" alt="Hay una versión nueva: versión 2.6.0, lo que cambió y el botón Actualizar ahora" width="100%">
+
+Cuando sale una versión nueva, aparece un aviso en la esquina. Púlsalo, mira qué cambió y elige **Actualizar ahora**: la app la descarga, comprueba que sea igual al archivo publicado aquí y se reabre. Si algo falla, te quedas con la versión que tenías.
+
+Desde la 2.6. Las versiones anteriores necesitan una última descarga a mano.
+
 ## Un modo para cada momento
 <img src="docs/modos-es.png" alt="Día 200 nits, Trabajo 120 nits, Noche 50 nits" width="100%">
 
@@ -169,7 +176,7 @@ No, son aproximados. Para afinarlos, escribe el máximo de tu panel en el menú 
 Códigos que tu monitor declara y nadie documenta. Vienen ocultas. Úsalas bajo tu responsabilidad.
 
 **¿Usa internet?**
-No. Solo abre tu navegador si decides reportar un problema.
+Solo para ver en GitHub si hay una versión nueva y descargarla cuando lo pides. No envía datos tuyos. Puedes apagarlo en **Ajustes**.
 
 **¿Dónde guarda mis datos?**
 En `%APPDATA%\MoniQuick`, en tu PC.

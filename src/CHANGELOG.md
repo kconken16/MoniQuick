@@ -1,4 +1,9 @@
 # What's new
+## [2.6.0-beta] - 2026-12-31
+- Automatic updates. When a new version is out, a notice appears in the corner, next to the window buttons.
+- The update window shows the version, what changed and the progress. One click on Update now and the app reopens updated.
+- The file is checked against the one published on GitHub. If it doesn't match or the connection drops, your version stays as it was.
+- In Settings you can turn the search off, or let it update without asking.
 ## [2.5.0-beta] - 2026-12-31
 - Gallery with 45 original crosshairs by use: precision, shotgun, dots, circles and fun ones.
 - Paste Valorant and CS2 codes. CS2 ones may differ slightly depending on resolution.

@@ -1,4 +1,9 @@
 # Novedades
+## [2.6.0-beta] - 2026-12-31
+- Actualizaciones automáticas. Cuando sale una versión nueva, aparece un aviso en la esquina, junto a los botones de la ventana.
+- La ventana de actualización enseña la versión, qué cambió y el avance. Un clic en Actualizar ahora y la app se reabre actualizada.
+- El archivo se compara con el publicado en GitHub. Si no es igual o se corta la conexión, tu versión queda como estaba.
+- En Ajustes puedes apagar la búsqueda, o dejar que se actualice sin preguntar.
 ## [2.5.0-beta] - 2026-12-31
 - Galería con 45 miras propias, por tipo de arma: precisión, escopeta, puntos, círculos y divertidas.
 - Pega códigos de Valorant y de CS2. Los de CS2 pueden variar un poco según la resolución.

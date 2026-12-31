@@ -21,19 +21,23 @@ using std::min; using std::max;
 #include "glyphs.h"
 #include "mira.h"
 #include "miras.h"
+#include "actualiza.h"
 namespace gp = Gdiplus;
 using std::wstring; using MonP = std::shared_ptr<Mon>;
 
 static const wchar_t* APP = L"Moni Quick";
-static const wchar_t* VERSION = L"2.5.0-beta";
+static const wchar_t* VERSION = L"2.6.0-beta";
 static const wchar_t* CLS = L"MoniQuick_Main";
-enum { WM_TRAY = WM_APP + 2, TM_REBUILD = 1, TM_NOTICE, TM_TOP, TM_SAVE, TM_ANIM, TM_NIGHT, HK_BASE = 50, HK_PROFILE = 100 };
+enum { WM_TRAY = WM_APP + 2, WM_UPD = WM_APP + 40, TM_REBUILD = 1, TM_NOTICE, TM_TOP, TM_SAVE, TM_ANIM, TM_NIGHT, TM_UPD, TM_UPGO, HK_BASE = 50, HK_PROFILE = 100 };
 
 // ---------- estado ----------
 static HWND W, Edit, Cross; static HINSTANCE HI; static std::vector<MonP> Mons; static wstring Ini;
 static std::map<wstring, std::map<int,int>> Start;            // valores al abrir la app, para "Deshacer cambios"
 static int Tab = 0, Order[3] = {0, 1, 2}; static float K = 1; static int Scroll = 0, ContentH = 0; static bool Quit = false, Tracking = false;
 static wstring Notice; static bool NoticeBad = false; static POINT Mouse{-1,-1};
+static act::Msg Up; static bool UpOpen = false, UpAuto = true, UpSelf = false, UpAsk = false; static int UpScroll = 0, UpMax = 0; static float UpPh = 0;
+static void openUp(); static void checkUp(bool manual);
+static bool AskLang = false;      // primera vez: se elige el idioma antes de mostrar nada mas
 static bool ShowExp = false, WarnedExp = false, ToTray = true, StartMin = false, Eco = true; static int XTab = 0, Step = 5; static HICON AppIco; static ULONGLONG ApplyUntil = 0; static ULONGLONG LastRefresh = 0, LastRebuild = 0;
 struct Profile { int id; wstring name; };
 static std::vector<Profile> Profs, CrossSaved; static int ActiveProf = 0;
@@ -451,7 +455,7 @@ static void chooseList(const MonP& m, const Feat& f, RECT b) {
     if (f.code == 0x60) setInput(m, f, k); else userSet(m, f.code, k);
 }
 // ---------- reportes ----------
-// El programa no usa internet: arma el texto, lo copia y abre GitHub en el navegador para que la persona lo revise y lo envie
+// El reporte no se envia solo: arma el texto, lo copia y abre GitHub en el navegador para que la persona lo revise y lo envie
 static const wchar_t* ISSUES = L"https://github.com/kconken16/MoniQuick/issues/new"; static std::map<wstring, int> Tries;      // veces que se pulso Reintentar en cada modelo
 static wstring linkName(UINT32 o) { switch (o) { case 0: return L"VGA"; case 4: return L"DVI"; case 5: return L"HDMI"; case 10: return L"DisplayPort / USB-C"; case 6: case 11: case 13: case 0x80000000u: return L"internal"; case 15: return L"Miracast"; case ~0u: return L"unknown"; } return L"other (" + std::to_wstring(o) + L")"; }
 static wstring reportOne(const MonP& m) {
@@ -726,7 +730,10 @@ static int pageSettings(int x0, int y, int w) {
         toggle(L"cls", x, cy, c, TR(L"Al cerrar, seguir en la bandeja"), ToTray, [] { ToTray = !ToTray; iset(L"App", L"bandeja", ToTray); }, TR(L"Para los atajos y el crosshair en pantalla.")); cy += S(50);
         toggle(L"tray0", x, cy, c, TR(L"Abrir siempre minimizado"), StartMin, [] { StartMin = !StartMin; iset(L"App", L"minimizado", StartMin); }, TR(L"También cuando la abres tú.")); cy += S(50);
         toggle(L"eco", x, cy, c, TR(L"Ahorro en segundo plano"), Eco, [] { Eco = !Eco; iset(L"App", L"eco", Eco); }, TR(L"Oculta, suelta memoria y usa el modo eficiente.")); cy += S(50);
-        toggle(L"exp", x, cy, c, TR(L"Mostrar funciones sin identificar"), ShowExp, [] { ShowExp = !ShowExp; iset(L"App", L"experimental", ShowExp); }, TR(L"Códigos que el monitor declara y nadie documenta.")); return cy + S(48); };
+        toggle(L"exp", x, cy, c, TR(L"Mostrar funciones sin identificar"), ShowExp, [] { ShowExp = !ShowExp; iset(L"App", L"experimental", ShowExp); }, TR(L"Códigos que el monitor declara y nadie documenta.")); cy += S(50);
+        toggle(L"upa", x, cy, c, TR(L"Buscar versiones nuevas"), UpAuto, [] { UpAuto = !UpAuto; iset(L"App", L"buscar", UpAuto); if (UpAuto) checkUp(false); }, TR(L"Solo consulta GitHub. No envía datos tuyos.")); cy += S(50);
+        if (UpAuto) { toggle(L"ups", x, cy, c, TR(L"Actualizar sin preguntar"), UpSelf, [] { UpSelf = !UpSelf; iset(L"App", L"actualizar", UpSelf); }, TR(L"Al abrir la app. Espera si el crosshair está activado.")); cy += S(50); }
+        { wstring b = TR(L"Buscar ahora"); int bwx = width(b, BtnPx, 1) + S(4); text(wstring(TR(L"Versión ")) + VERSION, R(x, cy, c - bwx, S(34)), 13.5f, T.muted); button(L"upn", R(x + c - bwx, cy, bwx, S(34)), b, [] { if (Up.st == act::HAVE) openUp(); else checkUp(true); }, 5); } return cy + S(38); };
     y = row(x0, y, w, {look, start});
     y += box(x0, y, w, [&](int x, int cy, int c) { cy = title(x, cy, c, TR(L"Modos"), TR(L"Un solo ajuste por modo; la app calcula el valor de cada panel.")); int g = S(34), cw = wide ? (c - 2 * g) / 3 : c, y0 = cy, i = 0;
         for (int n : {3, 2, 1}) { int cx = wide ? x + i * (cw + g) : x, yy = wide ? y0 : cy; if (!NoDraw && wide && i) line((float)(cx - g / 2), (float)yy, (float)(cx - g / 2), (float)(yy + S(116)), T.border, 1); modeArt(n, cx + S(12.f), yy + S(17.f), 12 * K, 1, 0, T.text); text(TR(MODE_NAME[n]), R(cx + S(34), yy, cw, S(34)), 17, T.text, 2); int bb = S(92); button(L"ma" + I2(n), R(cx + cw - bb, yy + S(1), bb, S(32)), ModeOn == n ? TR(L"Activo") : TR(L"Activar"), [n] { setMode(ModeOn == n ? 0 : n); }, ModeOn == n ? 2 : 0); yy += S(42);
@@ -751,7 +758,6 @@ static int pageLog(int x0, int y, int w) {
             for (size_t k = i + 1; k < e; k++) { wstring l = lines[k].rfind(L"- ", 0) == 0 ? lines[k].substr(2) : lines[k]; dot(a + 5 * K, cy + 11 * K, 2.4f * K, T.acc); cy = para(l, a + S(18), cy, c - S(18), 14, T.text) + S(5); } return cy; }) + S(14); i = e; }
     return y;
 }
-static bool AskLang = false;      // primera vez: se elige el idioma antes de mostrar nada mas
 static void saveOrder() { iset(L"App", L"orden", I2(Order[0]) + I2(Order[1]) + I2(Order[2])); }
 static Item* byKey(const wstring& k);
 static void pickLang(bool en) { setLang(en); iset(L"App", L"idioma", en ? L"en" : L"es"); AskLang = false; Tab = Order[0]; Scroll = 0; if (T.anim) An[L"page"] = 1; redraw(); }
@@ -769,10 +775,83 @@ static void welcome(int w, int h) {
     y += S(118);
     text(L"You can change it later in Settings · Puedes cambiarlo en Ajustes", R(0, y, w, S(22)), 12.5f, T.faint, false, 1);
 }
+static void tray(DWORD op, const wchar_t* info = nullptr) { NOTIFYICONDATAW n{}; n.cbSize = sizeof n; n.hWnd = W; n.uID = 1; n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; n.uCallbackMessage = WM_TRAY; n.hIcon = (HICON)LoadImageW(HI, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED); lstrcpynW(n.szTip, APP, 64); if (info) { n.uFlags |= NIF_INFO; lstrcpynW(n.szInfo, info, 256); lstrcpynW(n.szInfoTitle, APP, 64); } Shell_NotifyIconW(op, &n); }
+// ---------- version nueva: aviso en la esquina y ventana encima ----------
+static std::vector<uint32_t> UpBack, UpBlur;      // lo que habia detras y su copia desenfocada: mientras el aviso esta abierto no se vuelve a pintar el resto
+static std::string myVer() { std::string o; for (const wchar_t* c = VERSION; *c; c++) o += (char)*c; return o; }
+static wstring upVer() { return act::wide(act::shortVer(Up.tag)); }
+static wstring sizeText(int b) { wchar_t t[32]; if (b < 1000000) swprintf(t, 32, L"%d KB", b / 1000); else { swprintf(t, 32, L"%d%c%d MB", b / 1000000, English ? L'.' : L',', b / 100000 % 10); } return t; }
+static void openUp() { if (UpOpen || AskLang) return; UpOpen = true; UpScroll = 0; UpBack.clear(); if (T.anim) { An[L"upT"] = 0; An[L"upM"] = .35f; An[L"upL"] = 0; } redraw(); }
+static void closeUp() { UpOpen = false; if (Up.st == act::HAVE) iset(L"App", L"luego", act::wide(Up.tag)); redraw(); }
+static void checkUp(bool manual) { if (Up.st == act::CHECK || Up.st == act::DOWN || Up.st == act::READY) { if (manual && Up.st != act::CHECK) openUp(); return; } if (manual) say(TR(L"Buscando una versión nueva…")); UpAsk = manual; Up = {}; Up.st = act::CHECK; act::check(W, WM_UPD, myVer(), English, manual); redraw(); }
+static void startUp() { if (Up.url.empty()) return checkUp(true); Up.st = act::DOWN; Up.got = 0; act::download(W, WM_UPD, Up); redraw(); }
+static void upPage() { ShellExecuteW(W, L"open", L"https://github.com/kconken16/MoniQuick/releases", nullptr, nullptr, SW_SHOWNORMAL); }
+// Cambia el .exe, abre el nuevo y sale. El nuevo espera a que este termine
+static void finishUp() {
+    KillTimer(W, TM_UPGO); if (Up.st != act::READY) return; wstring p = act::self(); if (!act::swap()) { Up.st = act::ERR; Up.err = act::E_WRITE; redraw(); return; } bool vis = IsWindowVisible(W); if (!act::launch(p, wstring(L"--updated") + (vis ? L"" : L" --tray"))) { act::undo(p); Up.st = act::ERR; Up.err = act::E_WRITE; redraw(); return; }
+    note(TR(L"Actualizando a ") + upVer()); Quit = true; DestroyWindow(W);
+}
+static void onUpd(act::Msg* m) {
+    int was = Up.st; if (m->st == act::DOWN && was != act::DOWN) return; Up = *m; wstring tag = act::wide(Up.tag);
+    if (Up.st == act::HAVE) { if (was != act::HAVE) note(TR(L"Hay una versión nueva: ") + upVer()); bool vis = IsWindowVisible(W) && !IsIconic(W);
+        if (UpSelf && !UpAsk && !XOn) { if (vis) openUp(); startUp(); } else if (UpAsk || (vis && iget(L"App", L"luego") != tag)) openUp(); else if (!vis && iget(L"App", L"avisada") != tag) { iset(L"App", L"avisada", tag); tray(NIM_MODIFY, (TR(L"Hay una versión nueva: ") + upVer() + TR(L". Abre la app para actualizar.")).c_str()); } }
+    else if (Up.st == act::READY) { if (UpOpen || !IsWindowVisible(W)) SetTimer(W, TM_UPGO, UpOpen ? 1500 : 50, nullptr); }
+    else if (Up.st == act::LATEST) { if (m->manual) say(TR(L"Ya tienes la última versión.")); }
+    else if (Up.st == act::ERR) { note(Up.url.empty() ? TR(L"No se pudo buscar versiones nuevas") : TR(L"No se pudo actualizar")); if (Up.url.empty()) { if (m->manual) say(TR(L"No se pudo conectar con GitHub. Revisa tu internet."), true); Up = {}; } }
+    redraw();
+}
+// Copia lo pintado, desenfocada y oscurecida
+static void blurBack(int w, int h) {
+    sync(); G->Flush(gp::FlushIntentionSync); const uint32_t* s = (const uint32_t*)CV.bits; UpBack.assign(s, s + (size_t)w * h); UpBlur.resize(UpBack.size()); const int q = 8; int a = (w + q - 1) / q, b = (h + q - 1) / q; std::vector<float> m((size_t)a * b * 4), n(m.size());
+    for (int j = 0; j < b; j++) for (int i = 0; i < a; i++) { int c[4] = {}, k = 0; for (int y = j * q; y < min(h, j * q + q); y += 2) for (int x = i * q; x < min(w, i * q + q); x += 2, k++) { uint32_t v = s[(size_t)y * w + x]; for (int z = 0; z < 4; z++) c[z] += v >> (8 * z) & 255; } for (int z = 0; z < 4; z++) m[((size_t)j * a + i) * 4 + z] = (float)c[z] / k; }
+    for (int pass = 0; pass < 4; pass++) { bool hz = pass % 2 == 0; for (int j = 0; j < b; j++) for (int i = 0; i < a; i++) for (int z = 0; z < 4; z++) { float t = 0; for (int d = -2; d < 3; d++) { int x = hz ? std::clamp(i + d, 0, a - 1) : i, y = hz ? j : std::clamp(j + d, 0, b - 1); t += m[((size_t)y * a + x) * 4 + z]; } n[((size_t)j * a + i) * 4 + z] = t / 5; } m.swap(n); }
+    const float dim = .58f; for (int y = 0; y < h; y++) { float v = std::clamp((y + .5f) / q - .5f, 0.f, b - 1.f); int j = min((int)v, max(0, b - 2)); v -= j; int j2 = min(j + 1, b - 1); for (int x = 0; x < w; x++) { float u = std::clamp((x + .5f) / q - .5f, 0.f, a - 1.f); int i = min((int)u, max(0, a - 2)); u -= i; int i2 = min(i + 1, a - 1); const float *p = &m[((size_t)j * a + i) * 4], *p2 = &m[((size_t)j * a + i2) * 4], *r = &m[((size_t)j2 * a + i) * 4], *r2 = &m[((size_t)j2 * a + i2) * 4]; uint32_t o = 0;
+            for (int z = 0; z < 4; z++) { float g = (p[z] * (1 - u) + p2[z] * u) * (1 - v) + (r[z] * (1 - u) + r2[z] * u) * v; g *= dim; if (z == 3) g += 255 * (1 - dim); o |= (uint32_t)min(255.f, g + .5f) << (8 * z); } UpBlur[(size_t)y * w + x] = o; } }
+}
+// Luz que sube como agua dentro de una pantalla. lv 0..1
+static void lightFill(float x, float y, float w, float h, float rad, float lv, float amp, float ph, Col col) {
+    sync(); float top = y + h * (1 - lv); uint32_t c = col.GetValue(), A0 = c >> 24; for (int i = max(CV.cl, (int)floorf(x)); i < min(CV.cr, (int)ceilf(x + w)); i++) { float px = i + .5f, e = max(max(x + rad - px, px - (x + w - rad)), 0.f), in = rad - sqrtf(max(0.f, rad * rad - e * e)), a = max(y + in, top + sinf(px / (26 * K) + ph) * amp + sinf(px / (15 * K) - ph * .7f) * amp * .4f), b = y + h - in;
+        for (int j = max(CV.ct, (int)floorf(a)); j < min(CV.cb, (int)ceilf(b)); j++) { float cv = min(min(1.f, j + 1 - a), b - j) * std::clamp(min(px - x, x + w - px) + .5f, 0.f, 1.f); uint32_t A = (uint32_t)(A0 * std::clamp(cv, 0.f, 1.f) + .5f), n = 255 - A; if (!A) continue; uint8_t* d = CV.bits + ((size_t)j * CV.w + i) * 4; for (int s = 0; s < 3; s++) d[s] = (uint8_t)(((c >> (8 * s) & 255) * A + d[s] * n + 127) / 255); d[3] = (uint8_t)((255 * A + d[3] * n + 127) / 255); } }
+}
+static void mascot(float cx, float cy, float sz) {
+    static gp::Bitmap* b; if (!b) { HICON i = (HICON)LoadImageW(HI, MAKEINTRESOURCEW(1), IMAGE_ICON, 256, 256, 0); if (!i) return; b = new gp::Bitmap(256, 256, PixelFormat32bppPARGB); gp::Bitmap t(i); gp::Graphics q(b); q.DrawImage(&t, 0, 0, 256, 256); DestroyIcon(i); }
+    auto g = gdi(); auto old = g->GetInterpolationMode(); g->SetInterpolationMode(gp::InterpolationModeHighQualityBicubic); g->DrawImage(b, gp::RectF(cx - sz / 2, cy - sz / 2, sz, sz)); g->SetInterpolationMode(old);
+}
+static void updateCard(int w, int h) {
+    float t = std::clamp(An.count(L"upT") ? An[L"upT"] : 1.f, 0.f, 1.f), so = 1 - (1 - t) * (1 - t); bool wide = w >= S(660); int top = S(62), cw = min(w - 2 * S(20), S(wide ? 780.f : 440.f)), ch = min(h - top - S(24), S(wide ? 430.f : 540.f)), x = (w - cw) / 2, y = top + (h - top - S(12) - ch) / 2 + (int)((1 - so) * 44 * K);
+    Item bk; bk.key = L"upbk"; bk.r = R(0, top, w, h - top); bk.scrolls = false; bk.click = closeUp; Items.push_back(bk); Item cd; cd.key = L"upcd"; cd.r = R(x, y, cw, ch); cd.scrolls = false; cd.click = [] {}; cd.wheel = [](int d) { UpScroll = std::clamp(UpScroll - d * S(54), 0, UpMax); }; Items.push_back(cd);
+    float rad = max(6.f, T.radius * 1.f) * K; Col face = T.glass ? C(0xFF14161A) : C(0xFF0F0E0C), edge = T.glass ? C(0x38FFFFFF) : C(0xFF2B2722), lit = T.glass ? C(0xFFEFF2F6) : C(0xFFFFF1DC), dark = T.glass ? C(0xFF16181B) : C(0xFF171512); for (int i = 6; i > 0; i--) { Col sh = C(0x0E000000); rrectf(x - i * 5 * K, y - i * 3 * K, cw + i * 10 * K, ch + i * 9 * K, rad + i * 5 * K, &sh); } rrectf((float)x, (float)y, (float)cw, (float)ch, rad, &face, &edge, max(1.f, K));
+    // La pantalla: encendida cuando hay version, se vacia al empezar a bajar y se llena con lo descargado
+    int g = S(14), pw = wide ? S(296) : cw - 2 * g, ph = wide ? ch - 2 * g : min(S(210), ch * 2 / 5); float X = (float)x + g, Y = (float)y + g, pr = max(4 * K, rad - g * .6f), goal = Up.st == act::DOWN ? (Up.total ? min(1.f, (float)Up.got / Up.total) : 0.f) : Up.st == act::ERR ? .16f : 1.f, lv = anim(L"upL", goal, Up.st == act::DOWN ? 7.f : 5.f), wet = std::clamp(min(lv, 1 - lv) * 14, 0.f, 1.f);
+    bool run = T.anim && (Up.st == act::DOWN || wet > .02f) && Up.st != act::ERR; if (run) { UpPh += Dt * 3.2f; Moving = true; } Col base = mix(dark, lit, .09f); rrectf(X, Y, (float)pw, (float)ph, pr, &base); lightFill(X, Y, (float)pw, (float)ph, pr, min(1.f, lv + .035f * wet), 5 * K * wet, UpPh + 2, mix(base, lit, .38f)); lightFill(X, Y, (float)pw, (float)ph, pr, lv, 6 * K * wet, UpPh, lit);
+    float pop = spring(L"upM", 1), sz = min(ph * .50f, 178 * K), sy = Y + ph * (1 - lv), rest = Y + ph * (wide ? .40f : .37f), fl = anim(L"upF", Up.st == act::DOWN ? 1.f : 0.f, 6), cy = rest + (std::clamp(sy - sz * .34f, Y + sz * .56f, Y + ph - (wide ? 112 : 66) * K - sz * .47f) - rest) * fl + (run ? sinf(UpPh * 1.3f) * 3.5f * K * fl : 0), cx = X + pw / 2.f;
+    Col halo = alpha(T.acc, (int)(46 * lv * (1 - fl))); if (halo.GetA()) rrectf(cx - sz * .64f * pop, cy - sz * .64f * pop, sz * 1.28f * pop, sz * 1.28f * pop, sz * .64f * pop, &halo); mascot(cx, cy, sz * pop);
+    { bool dn = Up.st == act::DOWN; wstring s = dn ? I2((int)lroundf(lv * 100)) + L" %" : Up.st == act::ERR ? L"" : upVer(); float px = wide ? 56.f : 38.f; RECT r = R((int)X, (int)(Y + ph - (wide ? 112 : 66) * K), pw, S(wide ? 72.f : 48.f)); int c0 = CV.ct, c1 = CV.cb, cut = std::clamp((int)sy, c0, c1); CV.cb = cut; text(s, r, px, lit, 2, 1); CV.cb = c1; CV.ct = cut; text(s, r, px, dark, 2, 1); if (!dn && Up.tag.find("beta") != std::string::npos && Up.st != act::ERR) text(L"beta", R(r.left, r.bottom - S(wide ? 6.f : 8.f), pw, S(20)), 14, mix(lit, dark, .62f), 1, 1); CV.ct = c0; }
+    // Texto y novedades
+    int tx = wide ? x + g + pw + S(30) : x + S(24), tw = x + cw - S(26) - tx, ty = wide ? y + S(30) : y + g + ph + S(16), by = y + ch - S(60); const wchar_t* hd = Up.st == act::DOWN ? TR(L"Descargando…") : Up.st == act::READY ? TR(L"Lista para usar") : Up.st == act::ERR ? TR(L"No se pudo actualizar") : TR(L"Hay una versión nueva");
+    text(hd, R(tx, ty, tw, S(38)), wide ? 27.f : 23.f, T.text, 2); ty += S(wide ? 40.f : 34.f); wstring have = VERSION; have = have.substr(0, have.find(L'-')); text(Up.st == act::DOWN ? sizeText(Up.got) + TR(L" de ") + sizeText(Up.total) : TR(L"Tienes la ") + have + (Up.total ? L"  ·  " + sizeText(Up.total) : L""), R(tx, ty, tw, S(24)), 14, T.muted); ty += S(36);
+    if (Up.st == act::ERR) para(Up.err == act::E_WRITE ? TR(L"Windows no deja escribir en la carpeta donde está el programa. Muévelo al Escritorio o a Documentos, o descárgalo de GitHub.") : Up.err == act::E_BAD ? TR(L"El archivo que llegó no es igual al publicado, así que se borró. Tu versión sigue intacta.") : TR(L"Se cortó la conexión con GitHub. Tu versión sigue intacta."), tx, ty, tw, 14.5f, T.text);
+    else { int c0 = CV.ct, c1 = CV.cb, vh = by - S(10) - ty, q = ty - UpScroll; CV.ct = max(c0, ty); CV.cb = max(CV.ct, by - S(10)); std::vector<wstring> ls; { wstring l; for (wchar_t c : act::wide(Up.notes) + L"\n") if (c == L'\n') { if (!l.empty()) ls.push_back(l); l.clear(); } else l += c; } int heads = 0; for (auto& l : ls) heads += l.rfind(L"## ", 0) == 0;
+        if (ls.empty()) q = para(TR(L"Las novedades están en GitHub."), tx, q, tw, 14, T.muted); for (auto& l : ls) { if (l.rfind(L"## ", 0) == 0) { if (heads > 1) { size_t e = l.find(L']'); text(l.substr(4, e == wstring::npos ? 12 : e - 4), R(tx, q, tw, S(26)), 13.5f, T.acc, 2); q += S(28); } continue; } dot(tx + 4 * K, q + 10.5f * K, 2.4f * K, T.acc); q = para(l.rfind(L"- ", 0) == 0 ? l.substr(2) : l, tx + S(18), q, tw - S(26), 14, T.text) + S(6); }
+        UpMax = max(0, q + UpScroll - ty - vh); if (UpScroll > UpMax) UpScroll = UpMax; CV.ct = c0; CV.cb = c1; if (UpMax > 0) { int bh = max(S(26), vh * vh / (vh + UpMax)); rrect(R(x + cw - S(14), ty + (vh - bh) * UpScroll / UpMax, S(4), bh), (float)S(2), &T.off); } }
+    BtnPx = wide ? 17.f : 15.f; const wchar_t *go = Up.st == act::ERR ? TR(L"Reintentar") : Up.st == act::READY ? TR(L"Reiniciar ahora") : TR(L"Actualizar ahora"), *no = Up.st == act::DOWN ? TR(L"Seguir en segundo plano") : Up.st == act::ERR ? TR(L"Abrir GitHub") : TR(L"Más tarde"); bool main = Up.st != act::DOWN;
+    if (main) button(L"upgo", R(tx, by, width(go, BtnPx + 2.5f, 2) + S(30), S(42)), go, [] { if (Up.st == act::READY) finishUp(); else startUp(); }, 1, nullptr, false); BtnPx = 13.5f; int nw = width(no, 13.5f, 0) + S(6); button(L"upno", R(main ? x + cw - S(26) - nw : tx, by, nw, S(42)), no, [] { if (Up.st == act::ERR) upPage(); KillTimer(W, TM_UPGO); closeUp(); }, 3, nullptr, false);
+}
+// Aviso junto a los botones de la ventana. left: donde terminan las pestañas
+static void updateChip(int w, int left) {
+    if (Up.st != act::HAVE && Up.st != act::DOWN && Up.st != act::READY && !(Up.st == act::ERR && !Up.url.empty())) return; const wchar_t* s = Up.st == act::READY ? TR(L"Reiniciar") : TR(L"Actualizar"); wstring sub = Up.st == act::DOWN ? I2(Up.total ? (int)(100.f * Up.got / Up.total) : 0) + L" %" : upVer(); int full = S(40) + width(s, 14.5f, 2) + S(8), end = w - S(100); bool lab = end - full > left + S(8); int cw = lab ? full : S(38), x = end - cw; if (x < left) return;
+    Item i; i.key = L"upchip"; i.r = R(x, S(9), cw, S(44)); i.scrolls = false; i.click = openUp; Items.push_back(i); float in = spring(L"upC", 1), hv = hov(i.key), cx = x + 18 * K, cy = 31 * K, Q = 13 * K * in, a = 4.4f * K, d = 2 * K * hv; Col on = Up.st == act::ERR ? T.warn : T.acc, bg = alpha(on, (int)(48 + 40 * hv)); dot(cx, cy, Q + 3 * K * hv, bg); sync(); float f = Up.st == act::DOWN ? anim(L"upR", Up.total ? (float)Up.got / Up.total : 0.f, 8) : 1.f; if (f > .01f) rasterArc(CV, cx, cy, Q, 2.2f * K, 0, 6.2831853f * f, on.GetValue());
+    line(cx, cy - 5.5f * K + d, cx, cy + 5 * K + d, T.text, 2 * K); line(cx - a, cy + .8f * K + d, cx, cy + 5.2f * K + d, T.text, 2 * K); line(cx + a, cy + .8f * K + d, cx, cy + 5.2f * K + d, T.text, 2 * K); if (lab) { text(s, R(x + S(40), S(11), cw, S(22)), 14.5f, T.text, 2); text(sub, R(x + S(40), S(32), cw, S(18)), 12, fade(T.faint, on, .5f + .5f * hv), 1); } ring(i.key, i.r, 4 * K);
+}
 static void paint(gp::Graphics& g, int w, int h) {
     static LARGE_INTEGER fq, last; if (!fq.QuadPart) QueryPerformanceFrequency(&fq); LARGE_INTEGER now; QueryPerformanceCounter(&now); Dt = Moving ? min(.05f, (float)(now.QuadPart - last.QuadPart) / fq.QuadPart) : .016f; last = now; Moving = false;
     G = &g; NoDraw = false; Items.clear(); g.SetSmoothingMode(gp::SmoothingModeAntiAlias); g.SetPixelOffsetMode(gp::PixelOffsetModeHalf); { int al = T.bg.GetA(); uint32_t px = ((uint32_t)al << 24) | ((T.bg.GetR() * al / 255) << 16) | ((T.bg.GetG() * al / 255) << 8) | (T.bg.GetB() * al / 255); std::fill_n((uint32_t*)CV.bits, (size_t)w * h, px); }
     if (AskLang) { CV.cl = 0; CV.cr = w; CV.ct = 0; CV.cb = h; Clip = {0, 0, w, h}; ContentH = 0; welcome(w, h); winButtons(w); if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM); return; }
+    // Con el aviso de version encima solo se pinta el aviso sobre la copia de lo que habia
+    float ut = An.count(L"upT") || UpOpen ? anim(L"upT", UpOpen ? 1.f : 0.f, UpOpen ? 9.f : 14.f) : 0.f; bool over = UpOpen || ut > .01f; if (!over && !UpBack.empty()) { UpBack = {}; UpBlur = {}; }
+    auto modal = [&] { size_t n = (size_t)w * h; Items.clear(); Clip = {0, 0, w, h}; g.ResetClip(); CV.cl = CV.ct = 0; CV.cr = w; CV.cb = h; memcpy(CV.bits, UpBlur.data(), n * 4); updateCard(w, h); winButtons(w); sync(); g.Flush(gp::FlushIntentionSync); if (!UpOpen) Items.clear();
+        if (ut < 1) { uint8_t* d = CV.bits; const uint8_t* s = (const uint8_t*)UpBack.data(); int a = (int)(ut * 256); for (size_t i = 0; i < n * 4; i++) d[i] = (uint8_t)((d[i] * a + s[i] * (256 - a)) >> 8); } if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM); };
+    if (over && UpBack.size() == (size_t)w * h) { modal(); return; }
     int top = S(62), foot = S(32), m = S(28); Clip = {0, top, w, h - foot}; g.SetClip(gp::Rect(0, top, w, max(1, h - foot - top))); CV.cl = 0; CV.cr = w; CV.ct = top; CV.cb = h - foot;
     int slide = (int)(anim(L"page", 0, 11) * 34 * K), y = top - Scroll + slide; int end = Tab == 0 ? pageMonitors(m, y, w - 2 * m) : Tab == 1 ? pageCross(m, y, w - 2 * m) : Tab == 2 ? pageSettings(m, y, w - 2 * m) : pageLog(m, y, w - 2 * m); ContentH = end - slide + Scroll - top;
     int view = h - foot - top, mx = max(0, ContentH - view); if (Scroll > mx) { Scroll = mx; redraw(); }
@@ -788,8 +867,9 @@ static void paint(gp::Graphics& g, int w, int h) {
             int mine = tx[i]; std::array<int, 3> cw{tw[0], tw[1], tw[2]}, cx{tx[0], tx[1], tx[2]}; Items.back().ptr = [=](POINT p, int ph) { if (ph == 0) { held = i; from = p.x; grab = p.x - mine; moved = false; auto it = byKey(L"tab" + I2(i)); if (it && it->click) { auto f = it->click; f(); } return; } if (ph == 2) { held = -1; if (moved) saveOrder(); return; } if (!moved && abs(p.x - from) < S(8)) return; moved = true;
                 int at = 0; for (int q = 0; q < 3; q++) if (Order[q] == i) at = q; int left = p.x - grab, right = left + cw[i]; if (at > 0) { int n = Order[at - 1]; if (left < cx[n] + cw[n] / 2) std::swap(Order[at], Order[at - 1]); } if (at < 2) { int n = Order[at + 1]; if (right > cx[n] + cw[n] / 2) std::swap(Order[at], Order[at + 1]); } }; }
         BtnPx = 13.5f; x = at0; }
-    winButtons(w);
+    updateChip(w, x); winButtons(w);
     text(!Notice.empty() ? Notice : Tab == 0 ? TR(L"Arrastra una pantalla hacia arriba o abajo para cambiar su brillo · Clic en un número para escribirlo · Clic derecho en un control, modo o perfil para más opciones") : L"", R(m, h - foot, w - 2 * m, foot - S(4)), 12.5f, Notice.empty() ? T.faint : NoticeBad ? T.warn : T.text);
+    if (over) { blurBack(w, h); modal(); return; }
     if (Moving) SetTimer(W, TM_ANIM, 30, nullptr); else KillTimer(W, TM_ANIM);
 }
 static HDC BufDC; static HBITMAP BufBm; static int BufW, BufH;
@@ -826,8 +906,7 @@ static void onDdc(DdcMsg* d) {
     case K_FAIL: if (d->code != 0x60) say(monName(m) + TR(L" no respondió a ") + n + L".", true); if (GetTickCount64() - LastRebuild > 20000) SetTimer(W, TM_REBUILD, 1500, nullptr); break; }
     redraw();
 }
-static void showMain() { sleepMode(false); ShowWindow(W, IsIconic(W) ? SW_RESTORE : SW_SHOW); SetForegroundWindow(W); }
-static void tray(DWORD op, const wchar_t* info = nullptr) { NOTIFYICONDATAW n{}; n.cbSize = sizeof n; n.hWnd = W; n.uID = 1; n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; n.uCallbackMessage = WM_TRAY; n.hIcon = (HICON)LoadImageW(HI, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED); lstrcpynW(n.szTip, APP, 64); if (info) { n.uFlags |= NIF_INFO; lstrcpynW(n.szInfo, info, 256); lstrcpynW(n.szInfoTitle, APP, 64); } Shell_NotifyIconW(op, &n); }
+static void showMain() { sleepMode(false); ShowWindow(W, IsIconic(W) ? SW_RESTORE : SW_SHOW); SetForegroundWindow(W); if (Up.st == act::HAVE && iget(L"App", L"luego") != act::wide(Up.tag)) openUp(); }
 static void trayMenu() { SetForegroundWindow(W); std::vector<std::pair<int, wstring>> it{{0, TR(L"Abrir")}, {1, TR(L"Crosshair en pantalla")}, {-1, L""}, {5, TR(L"Día")}, {4, TR(L"Trabajo")}, {3, TR(L"Noche")}, {-1, L""}}; for (auto& p : Profs) it.push_back({100 + p.id, p.name}); if (!Profs.empty()) it.push_back({-1, L""}); it.push_back({2, TR(L"Salir")}); int k = menu(it, XOn ? 1 : -1, cursor()); if (k == 0) showMain(); else if (k == 1) toggleCross(); else if (k >= 3 && k <= 5) setMode(ModeOn == k - 2 ? 0 : k - 2); else if (k == 2) { Quit = true; DestroyWindow(W); } else if (k > 100) for (auto& p : std::vector<Profile>(Profs)) if (p.id == k - 100) applyProfile(p.id, p.name); }
 
 static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
@@ -839,6 +918,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_ERASEBKGND: return 1; case WM_PAINT: onPaint(h); return 0; case WM_SIZE: endEdit(true); redraw(); return 0; case WM_MOVE: endEdit(true); return 0;
     case WM_DPICHANGED: { updateScale(); RECT* r = (RECT*)l; SetWindowPos(h, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE); redraw(); return 0; }
     case WM_GETMINMAXINFO: { auto* m = (MINMAXINFO*)l; m->ptMinTrackSize = {S(400), S(420)}; return 0; }
+    case WM_UPD: { std::unique_ptr<act::Msg> d((act::Msg*)l); onUpd(d.get()); return 0; }
     case WM_DDC: { std::unique_ptr<DdcMsg> d((DdcMsg*)l); onDdc(d.get()); return 0; }
     case WM_MOUSEMOVE: { Mouse = {GET_X_LPARAM(l), GET_Y_LPARAM(l)}; if (!Tracking) { TRACKMOUSEEVENT t{sizeof t, TME_LEAVE, h, 0}; TrackMouseEvent(&t); Tracking = true; }
         if (!Drag.empty()) { if (auto i = byKey(Drag)) { if (i->ptr) { auto f = i->ptr; f(Mouse, 1); } else if (i->vert) nudge(i, roundf(DragV + (DragY - Mouse.y) * (i->hi - i->lo) / (float)max(1L, i->r.bottom - i->r.top)) - i->v); else slideTo(i, Mouse.x); UpdateWindow(h); } return 0; } auto i = at(Mouse); wstring k = i ? i->key : L""; if (k != Hot) { Hot = k; redraw(); } return 0; }
@@ -855,7 +935,8 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_SYSKEYDOWN: if (Cap < 0) break; [[fallthrough]];
     case WM_KEYDOWN: { if (Cap >= 0) { if (w == VK_CONTROL || w == VK_MENU || w == VK_SHIFT || w == VK_LWIN || w == VK_RWIN) return 0; UINT md = (GetKeyState(VK_CONTROL) < 0 ? MOD_CONTROL : 0) | (GetKeyState(VK_MENU) < 0 ? MOD_ALT : 0) | (GetKeyState(VK_SHIFT) < 0 ? MOD_SHIFT : 0); HKey& q = HKs[Cap];
             if (w != VK_ESCAPE || md) { if (w == VK_DELETE && !md) q.cur = 0; else if (!(md & (MOD_CONTROL | MOD_ALT)) && !(w >= VK_F1 && w <= VK_F24)) { say(TR(L"Usa Ctrl o Alt con otra tecla, o una tecla F."), true); return 0; } else { q.cur = (md << 8) | (UINT)w; for (int i = 0; i < HK_N; i++) if (i != Cap && HKs[i].cur == q.cur) { HKs[i].cur = 0; iset(L"Atajos", HKs[i].key, 0); } } iset(L"Atajos", q.key, (int)q.cur); } Cap = -1; hook(); redraw(); return 0; }
-        if (Tab == 1 && XTab && GetKeyState(VK_CONTROL) < 0) { if (w == 'Z' || w == 'Y') { timeTravel(w == 'Z'); return 0; } if (w == 'C') { copyMira(X); return 0; } if (w == 'V') { pasteMira({}); return 0; } }
+        if (UpOpen && w == VK_ESCAPE) { closeUp(); return 0; }
+        if (!UpOpen && Tab == 1 && XTab && GetKeyState(VK_CONTROL) < 0) { if (w == 'Z' || w == 'Y') { timeTravel(w == 'Z'); return 0; } if (w == 'C') { copyMira(X); return 0; } if (w == 'V') { pasteMira({}); return 0; } }
         if (auto q = byKey(Focus); q && q->keyf) { auto f = q->keyf; if (f(w)) { redraw(); return 0; } }
         ShowFocus = true; int n = (int)Items.size(), c = -1; for (int i = 0; i < n; i++) if (Items[i].key == Focus) c = i; Item* i = c >= 0 ? &Items[c] : nullptr;
         if (w == VK_TAB && n) { c = GetKeyState(VK_SHIFT) < 0 ? (c <= 0 ? n - 1 : c - 1) : (c + 1) % n; Focus = Items[c].key; if (Items[c].scrolls) { if (Items[c].r.top < Clip.top) Scroll = max(0, Scroll - (int)(Clip.top - Items[c].r.top) - S(10)); else if (Items[c].r.bottom > Clip.bottom) Scroll += Items[c].r.bottom - Clip.bottom + S(10); } }
@@ -864,7 +945,7 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_HOTKEY: { int q = (int)w - HK_BASE; if (q == HK_CROSS) toggleCross(); else if (q == HK_NIGHT) setMode(ModeOn == 1 ? 0 : 1); else if (q == HK_WORK) setMode(ModeOn == 2 ? 0 : 2); else if (q == HK_DAY) setMode(ModeOn == 3 ? 0 : 3); else if (q == HK_UP) masterSet(0x10, masterPos(0x10) + Step); else if (q == HK_DOWN) masterSet(0x10, masterPos(0x10) - Step); else if (w >= HK_PROFILE && w - HK_PROFILE < Profs.size()) { auto p = Profs[w - HK_PROFILE]; applyProfile(p.id, p.name); } return 0; }
     case WM_DISPLAYCHANGE: SetTimer(h, TM_REBUILD, 1500, nullptr); return 0; case WM_POWERBROADCAST: if (w == PBT_APMRESUMEAUTOMATIC) SetTimer(h, TM_REBUILD, 4000, nullptr); return TRUE;
     case WM_ACTIVATE: if (LOWORD(w) != WA_INACTIVE) for (auto& m : Mons) if (m->ready) m->refreshInput(); if (LOWORD(w) != WA_INACTIVE && GetTickCount64() - LastRefresh > 60000) { LastRefresh = GetTickCount64(); for (auto& m : Mons) if (m->ready) m->refresh(); } return 0;
-    case WM_TIMER: if (w == TM_REBUILD) { KillTimer(h, w); rebuild(); updateCross(); } else if (w == TM_NOTICE) { KillTimer(h, w); Notice.clear(); redraw(); } else if (w == TM_ANIM) redraw(); else if (w == TM_NIGHT) autoNight(); else if (w == TM_TOP) { KillTimer(h, w); if (XOn) SetWindowPos(Cross, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } else if (w == TM_SAVE) { KillTimer(h, w); crossSaved(); } return 0;
+    case WM_TIMER: if (w == TM_UPD) { SetTimer(h, TM_UPD, 6 * 3600 * 1000, nullptr); if (UpAuto && !UpOpen && Up.st != act::HAVE) checkUp(false); } else if (w == TM_UPGO) finishUp(); else if (w == TM_REBUILD) { KillTimer(h, w); rebuild(); updateCross(); } else if (w == TM_NOTICE) { KillTimer(h, w); Notice.clear(); redraw(); } else if (w == TM_ANIM) redraw(); else if (w == TM_NIGHT) autoNight(); else if (w == TM_TOP) { KillTimer(h, w); if (XOn) SetWindowPos(Cross, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } else if (w == TM_SAVE) { KillTimer(h, w); crossSaved(); } return 0;
     case WM_CTLCOLOREDIT: SetTextColor((HDC)w, RGB(242, 242, 244)); SetBkColor((HDC)w, RGB(26, 28, 32)); return (LRESULT)EditBr;
     case WM_TRAY: if (LOWORD(l) == WM_LBUTTONUP) showMain(); else if (LOWORD(l) == WM_RBUTTONUP) trayMenu(); return 0;
     case WM_CLOSE: endEdit(true); if (!Quit && ToTray) { ShowWindow(h, SW_HIDE); sleepMode(true); if (!igeti(L"App", L"avisado", 0)) { iset(L"App", L"avisado", 1); tray(NIM_MODIFY, TR(L"Sigue en la bandeja para que funcionen los atajos y el crosshair. Clic derecho en el icono para salir.")); } return 0; } break;
@@ -875,7 +956,8 @@ static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
 }
 static void loadFonts() { std::pair<int, FontFace*> l[] = {{101, &FLight}, {102, &FMed}, {103, &FReg}, {104, &FBlack}}; for (auto& [id, f] : l) { HRSRC r = FindResourceW(HI, MAKEINTRESOURCEW(id), RT_RCDATA); void* p = LockResource(LoadResource(HI, r)); f->load(p); DWORD c; if (id == 101) AddFontMemResourceEx(p, SizeofResource(HI, r), nullptr, &c); } }
 int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR cmd, int) {
-    HI = hi; HANDLE one = CreateMutexW(nullptr, TRUE, L"MoniQuick_Unico"); if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    HI = hi; HANDLE one = CreateMutexW(nullptr, TRUE, L"MoniQuick_Unico"); bool dup = GetLastError() == ERROR_ALREADY_EXISTS, fresh = cmd && wcsstr(cmd, L"--updated"); if (dup && fresh) { WaitForSingleObject(one, 10000); dup = false; }      // recien actualizada: espera a que la anterior termine
+    act::clean(); if (dup) {
         HWND o = FindWindowW(CLS, nullptr); wchar_t mine[MAX_PATH], other[MAX_PATH] = L""; GetModuleFileNameW(nullptr, mine, MAX_PATH); DWORD pid = 0, tid = GetWindowThreadProcessId(o, &pid), n = MAX_PATH; HANDLE pr = o ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid) : nullptr; if (pr) QueryFullProcessImageNameW(pr, 0, other, &n);
         if (pr && other[0] && lstrcmpiW(mine, other)) { PostThreadMessageW(tid, WM_QUIT, 0, 0); WaitForSingleObject(pr, 5000); CloseHandle(pr); WaitForSingleObject(one, 1000); }      // otro archivo de la app (una version anterior): se releva
         else { AllowSetForegroundWindow(ASFW_ANY); PostMessageW(o, RegisterWindowMessageW(L"MoniQuick_Show"), 0, 0); return 0; } }
@@ -894,7 +976,8 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR cmd, int) {
     updateScale(); applyGlass(); SetWindowPos(W, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); tray(NIM_ADD); images() = loadImg; if (!readX(L"Crosshair", X)) X.L = {make(M_CROSS)}; UndoNow = toCode(X, true); XPick = iget(L"Crosshair", L"elegida"); rebuild(); updateCross();
     if (autostart()) setAuto(true);      // el inicio con Windows apunta siempre al archivo en uso
     hook(); for (int i = 0; i < 9; i++) RegisterHotKey(W, HK_PROFILE + i, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F1 + i); SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, onForeground, 0, 0, WINEVENT_OUTOFCONTEXT);
-    if (!StartMin && (!cmd || !wcsstr(cmd, L"--tray"))) showMain(); else sleepMode(true);
+    UpAuto = igeti(L"App", L"buscar", 1); UpSelf = igeti(L"App", L"actualizar", 0); SetTimer(W, TM_UPD, 4000, nullptr);
+    if ((fresh || !StartMin) && (!cmd || !wcsstr(cmd, L"--tray"))) showMain(); else sleepMode(true); if (fresh) say(wstring(TR(L"Listo. Ya tienes la versión ")) + VERSION + L".");
     MSG m; for (;;) {      // con animacion en curso pinta al ritmo de la pantalla; si no, duerme hasta el proximo mensaje
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { if (m.message == WM_QUIT) ExitProcess(0); TranslateMessage(&m); DispatchMessageW(&m); }
         if (Moving && IsWindowVisible(W) && !IsIconic(W)) { ULONGLONG t; QueryUnbiasedInterruptTime(&t); static ULONGLONG last; if (t - last < 40000) Sleep(3); DwmFlush(); QueryUnbiasedInterruptTime(&last); InvalidateRect(W, nullptr, FALSE); UpdateWindow(W); } else WaitMessage();
