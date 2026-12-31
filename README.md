@@ -202,4 +202,4 @@ No coffee? A star on the repository or sharing it with a friend helps too.
 ## Credits
 The mascot, banners and icon are original. The fonts, libraries and projects consulted are in [THIRD_PARTY.md](THIRD_PARTY.md), and the changes in each version in the [CHANGELOG](src/CHANGELOG.md).
 
-Made by [@kconken16](https://github.com/kconken16) with help from Claude. Not affiliated with ASUS, BenQ or Samsung.
+Made by [@kconken16](https://github.com/kconken16) with help from Claude. Not affiliated with ASUS, BenQ or Samsung. Fortnite belongs to Epic Games, which does not sponsor or endorse this app.

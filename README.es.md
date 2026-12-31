@@ -202,4 +202,4 @@ Hago estas herramientas en mi tiempo libre y las comparto gratis. Si Moni Quick 
 ## Créditos
 La mascota, el banner y el icono son propios. Las fuentes, librerías y proyectos consultados están en [THIRD_PARTY.md](THIRD_PARTY.md), y los cambios de cada versión en el [CHANGELOG](src/CHANGELOG.es.md).
 
-Hecho por [@kconken16](https://github.com/kconken16) con ayuda de Claude. Sin relación con ASUS, BenQ ni Samsung.
+Hecho por [@kconken16](https://github.com/kconken16) con ayuda de Claude. Sin relación con ASUS, BenQ ni Samsung. Fortnite es de Epic Games, que no patrocina ni respalda este programa.
