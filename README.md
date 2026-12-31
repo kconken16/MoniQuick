@@ -2,12 +2,13 @@
 
 **English** · [Español](README.es.md)
 
-<img src="docs/banner.png" alt="Moni Quick 2.4 beta. All your monitors, in a single app." width="100%">
+<img src="docs/banner.png" alt="Moni Quick 2.5 beta. Your crosshair and all your monitors, in one app." width="100%">
 
-**Brightness, color, resolution, crosshair and video input for all your monitors in a single app.**<br>
-Works with monitors of any brand that support DDC/CI. One `.exe` for Windows, nothing to install.
+**A crosshair made your way, and control of all your monitors.**<br>
+Came just for the crosshair? Use it for that. It also sets the brightness, color and input of every monitor you have.<br>
+One `.exe` for Windows, nothing to install.
 
-<img src="docs/b-version.svg" alt="version 2.4.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 0.9 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
+<img src="docs/b-version.svg" alt="version 2.5.0 beta"> <img src="docs/b-windows.svg" alt="Windows 10 and 11"> <img src="docs/b-peso.svg" alt="one 1 MB .exe"> <img src="docs/b-codigo.svg" alt="C++17"> <img src="docs/b-red.svg" alt="internet not used">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
@@ -31,6 +32,25 @@ No installation needed. Just download it and open it:
 > [!TIP]
 > A monitor doesn't respond? Turn on **DDC/CI** in its menu and click Retry. Some TVs, docks and adapters don't allow it. Still nothing? [Report it from the app](#monitor-not-responding-report-it).
 
+## Your crosshair
+<img src="docs/crosshair-app.png" alt="A crosshair for every weapon. 45 ready to use, a designer with layers, and Valorant and CS2 codes." width="100%">
+
+- **Pick one.** 45 crosshairs by use: precision, shotgun, dots, circles and fun ones. One click and it's on.
+- **Design it.** Layers of lines, dots, circles, corners, hand drawing or your own image. Drag it on the grid to change it.
+- **Paste a code.** It reads Valorant and CS2 codes, like the ones pro players share. You can also share yours as a Moni Quick code.
+
+> [!NOTE]
+> The app draws this crosshair, so keep it open and run your game in borderless window. CS2 codes may look slightly different from the game.
+
+## Your monitors
+<img src="docs/monitores-app.png" alt="Every monitor, not just one. Each screen lights up with its real brightness. Drag it to change it." width="100%">
+
+- **All at once or one by one.** Brightness, contrast, color, resolution, refresh rate and video input.
+- **Any brand.** It works with monitors that support DDC/CI and shows only what each one allows.
+
+> [!TIP]
+> Drag the tabs at the top to choose the order. Put **Crosshair** first and the app opens there.
+
 ## From PC to console in one click
 <img src="docs/consola.gif" alt="From PC to console in one click. Switch HDMI, DisplayPort or USB-C right from Moni Quick." width="100%">
 
@@ -49,29 +69,33 @@ One of the best things in Moni Quick: it changes the **native** crosshair, the o
 
 - **It stays on.** Close the app and it's still there, in any game or console.
 - **You can change it.** Pick one of 6 styles and move it around. The timer and the FPS counter too.
-- **Your monitor doesn't have one?** Use the on-screen crosshair, with your own shape, color and size. That one needs the app open.
+- **Your monitor doesn't have one?** Use the on-screen crosshair: pick one from the gallery or design yours. That one needs the app open.
 
 > [!NOTE]
 > The native one is for ASUS ROG monitors that already include a crosshair. Tested on the XG249CM. ASUS sets the shape, size and color of each style.
 
 ## A quick look
-<img src="docs/monitores.png" alt="Three monitors with their brightness, contrast, resolution, picture and color" width="100%">
-
 <table>
 <tr>
-<td width="50%"><img src="docs/crosshair.png" alt="On-screen crosshair editor"></td>
+<td width="50%"><img src="docs/galeria.png" alt="Crosshair gallery"></td>
+<td width="50%"><img src="docs/crosshair.png" alt="Crosshair designer with layers"></td>
+</tr>
+<tr>
+<td align="center">Gallery</td>
+<td align="center">Designer</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/monitores.png" alt="Three monitors with their brightness, contrast, resolution, picture and color"></td>
 <td width="50%"><img src="docs/ajustes.png" alt="Appearance, behavior, mode and shortcut settings"></td>
 </tr>
 <tr>
-<td align="center">A crosshair made your way</td>
+<td align="center">Monitors</td>
 <td align="center">Settings, modes and shortcuts</td>
 </tr>
 </table>
 
 ## Two themes
-<img src="docs/tema-oled.png" alt="OLED Black theme with the Moni Quick mascot" width="100%">
-
-<img src="docs/tema-cristal.png" alt="Glass theme, see-through, with the wallpaper blurred" width="100%">
+<img src="docs/temas.png" alt="The same window in OLED Black and in Glass" width="100%">
 
 Both take any color you like, and in Glass you also choose the transparency.
 
@@ -89,7 +113,9 @@ One click changes every monitor. Moni Quick works out the value for each panel s
 | **Profiles** | Save your values with a name and apply them with a shortcut |
 | **Display** | Resolution and refresh rate per monitor. If you don't confirm within 15 seconds, it goes back |
 | **Video input** | Switch between HDMI, DisplayPort, USB-C or VGA, one monitor or all at once |
-| **Crosshair** | Shape, color, size and position, or your own image |
+| **Crosshair gallery** | 45 crosshairs by use: precision, shotgun, dots, circles and fun ones |
+| **Crosshair designer** | Layers of lines, dots, circles, corners, hand drawing or your own image |
+| **Crosshair codes** | Paste Valorant and CS2 codes, or share yours with another Moni Quick user |
 | **Languages** | English and Spanish. Change it in Settings |
 | **Laptops** | Controls the brightness of the built-in display too |
 | **Appearance** | OLED Black or Glass, in any color |

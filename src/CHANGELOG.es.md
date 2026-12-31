@@ -1,4 +1,11 @@
 # Novedades
+## [2.5.0-beta] - 2026-12-31
+- Galería con 45 miras propias, por tipo de arma: precisión, escopeta, puntos, círculos y divertidas.
+- Pega códigos de Valorant y de CS2. Los de CS2 pueden variar un poco según la resolución.
+- Diseñador nuevo con capas: líneas, punto, círculo, esquinas, dibujo a mano e imagen. Arrastra para cambiar tamaños, con deshacer y rehacer.
+- Copia tu mira como código y compártela. Las que tenías guardadas se conservan.
+- Arrastra las pestañas para ordenarlas. Si usas más el crosshair, ponlo primero: la app abre ahí.
+- Botones nuevos: encender el crosshair, elegir idioma y reintentar.
 ## [2.4.0-beta] - 2026-12-27
 - Diseño nuevo, sin cajas ni botones iguales: cada monitor es una pantalla que se enciende según su brillo.
 - Arrastra la pantalla hacia arriba o abajo para cambiar el brillo, o escribe el número.

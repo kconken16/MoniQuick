@@ -1,4 +1,11 @@
 # What's new
+## [2.5.0-beta] - 2026-12-31
+- Gallery with 45 original crosshairs by use: precision, shotgun, dots, circles and fun ones.
+- Paste Valorant and CS2 codes. CS2 ones may differ slightly depending on resolution.
+- New designer with layers: lines, dot, circle, corners, hand drawing and picture. Drag to resize, with undo and redo.
+- Copy your crosshair as a code and share it. The ones you had saved are kept.
+- Drag the tabs to reorder them. If you mostly use the crosshair, put it first: the app opens there.
+- New buttons: crosshair power, language picker and retry.
 ## [2.4.0-beta] - 2026-12-27
 - New look, without boxes or look-alike buttons: each monitor is a screen that lights up with its brightness.
 - Drag the screen up or down to change brightness, or type the number.

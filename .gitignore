@@ -2,3 +2,4 @@
 *.res
 *.log
 config.ini
+__pycache__/

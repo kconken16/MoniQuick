@@ -1,16 +1,16 @@
 """GIF y MP4 horizontales del cambio de entrada. Se dibuja cuadro a cuadro: la pagina expone cuadro(t)."""
 import os, subprocess, sys
 from playwright.sync_api import sync_playwright
-from generar import CSS
+from generar import CSS, escena as cerros
 from consola import PC, GAME, T, escena, peek
 D = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.dirname(D); FPS, DUR = 25, 8.4
 def pagina(S, X):
     m, q = peek(1090, 18, 170); sc = escena("no").replace('<path d="M148 128h604v364H148z" fill="#050506"/>', f'<path d="M148 128h604v364H148z" fill="#050506"/><g id="pc">{PC}</g><g id="ga">{GAME}<g id="road"></g></g>')
     sc = sc.replace('<path d="M180 690', '<path id="ca" d="M180 690').replace('<path d="M650 720', '<path id="cb" d="M650 720')
-    return f'''<!doctype html><meta charset="utf-8"><style>{CSS}svg{{display:block;width:100%}}body{{width:1600px;height:800px;background:#ffd75e;color:#1d0f12}}h2{{position:absolute;left:74px;top:62px;width:640px;font:800 92px/.92 F;letter-spacing:-.055em;text-wrap:balance}}.e{{position:absolute;left:730px;top:46px;width:840px}}
-.card{{position:absolute;left:74px;top:426px;width:546px;height:250px;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 7px #17181c}}.card img{{position:absolute;left:12px;top:0}}.cb{{position:absolute;left:300px;top:180px;width:232px;height:44px;background:#000;color:#fff1dc;font:600 20.5px/44px F;padding:0 28px 0 0;text-align:right}}.cb.h span{{box-shadow:0 3px #ff3b2f}}.cb svg{{position:absolute;right:9px;top:15px;width:9px}}
+    return f'''<!doctype html><meta charset="utf-8"><style>{CSS}svg{{display:block;width:100%}}.esc{{position:absolute;inset:0;width:100%;height:100%}}body{{width:1600px;height:800px;background:#0d0a07;color:#fff1dc}}h2{{position:absolute;left:74px;top:62px;width:640px;font:800 92px/.92 F;letter-spacing:-.055em;text-wrap:balance}}.e{{position:absolute;left:730px;top:46px;width:840px}}
+.card{{position:absolute;left:74px;top:426px;width:546px;height:250px;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #ffffff2e,0 30px 60px #0009}}.card img{{position:absolute;left:12px;top:0}}.cb{{position:absolute;left:300px;top:180px;width:232px;height:44px;background:#000;color:#fff1dc;font:600 20.5px/44px F;padding:0 28px 0 0;text-align:right}}.cb.h span{{box-shadow:0 3px #ff3b2f}}.cb svg{{position:absolute;right:9px;top:15px;width:9px}}
 .mn{{position:absolute;left:310px;top:652px;width:297px;background:#fff;border-radius:12px;padding:5px;color:#17181c;font:400 19px/32px F;box-shadow:0 10px 30px #0005}}.mn div{{border-radius:8px;padding:0 12px 0 36px;position:relative}}.mn div.s{{background:#e9eaee}}.mn div.k:before{{content:"";position:absolute;left:14px;top:9px;width:6px;height:11px;border:solid #17181c;border-width:0 2px 2px 0;transform:rotate(42deg)}}
-#cur{{position:absolute;left:0;top:0;width:34px}}#rg{{position:absolute;width:60px;height:60px;border-radius:50%;border:4px solid #fff}}</style>
+#cur{{position:absolute;left:0;top:0;width:34px}}#rg{{position:absolute;width:60px;height:60px;border-radius:50%;border:4px solid #fff}}</style>{cerros("ocre", 1600, 800, .9, .9, .001, 12)}
 <h2>{X["h"]}</h2>{m}<div class="e">{sc}</div>{q}<div class="card"><img src="entrada{S}.png"><div class="cb" id="cb0"><span id="port"></span><svg viewBox="0 0 9 15"><path d="M2 2l5.400 5.500L2 13" fill="none" stroke="#ff3b2f" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
 <div class="mn" id="mn"><div>DisplayPort</div><div>HDMI</div><div>USB-C</div></div><div id="rg"></div><svg id="cur" viewBox="-2 -2 18 24"><path d="M0 0V17L4 13.400 6.800 19.600 9.600 18.400 6.900 12.400 12.200 12z" fill="#fff" stroke="#120d0f" stroke-width="1.800" stroke-linejoin="round" paint-order="stroke"/></svg>
 <script>const $=i=>document.getElementById(i),E=u=>u<0?0:u>1?1:u*u*u*(u*(6*u-15)+10);

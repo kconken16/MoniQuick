@@ -64,6 +64,11 @@ inline void rasterWave(const Canvas& c, float x1, float x2, float cy, float amp,
     for (int i = a; i < b; i++) { float px = i + .5f, q = std::max(x1, std::min(x2, px)), y = Y(q), m = (Y(std::min(x2, q + .5f)) - Y(std::max(x1, q - .5f))), n1 = 1 / sqrtf(1 + m * m), out = fabsf(px - q);
         for (int j = t; j < e; j++) { float dy = fabsf(j + .5f - y) * n1, v = r + .5f - (out > 0 ? hypotf(out, dy) : dy); if (v <= 0) continue; if (v > 1) v = 1; uint32_t A = (uint32_t)((col >> 24) * v + .5f), n = 255 - A; uint8_t* d = c.bits + ((size_t)j * c.w + i) * 4; for (int s = 0; s < 3; s++) d[s] = (uint8_t)((((col >> (8 * s)) & 255) * A + d[s] * n + 127) / 255); d[3] = (uint8_t)((255 * A + d[3] * n + 127) / 255); } }
 }
+// Arco de radio R y grosor w, de a0 a a1 radianes desde arriba y en el sentido del reloj, con puntas redondas
+inline void rasterArc(const Canvas& c, float x, float y, float R, float w, float a0, float a1, uint32_t col) {
+    float r = w / 2, mid = (a0 + a1) / 2, half = (a1 - a0) / 2; if (half <= 0) return; int a = std::max(c.cl, (int)floorf(x - R - r - 1)), b = std::min(c.cr, (int)ceilf(x + R + r + 1)), t = std::max(c.ct, (int)floorf(y - R - r - 1)), e = std::min(c.cb, (int)ceilf(y + R + r + 1)); float ex[2] = {x + R * sinf(a0), x + R * sinf(a1)}, ey[2] = {y - R * cosf(a0), y - R * cosf(a1)};
+    for (int j = t; j < e; j++) for (int i = a; i < b; i++) { float px = i + .5f, py = j + .5f, an = remainderf(atan2f(px - x, y - py) - mid, 6.2831853f), d = fabsf(an) <= half ? fabsf(hypotf(px - x, py - y) - R) : std::min(hypotf(px - ex[0], py - ey[0]), hypotf(px - ex[1], py - ey[1])), v = r + .5f - d; if (v <= 0) continue; if (v > 1) v = 1; uint32_t A = (uint32_t)((col >> 24) * v + .5f), n = 255 - A; uint8_t* q = c.bits + ((size_t)j * c.w + i) * 4; for (int s = 0; s < 3; s++) q[s] = (uint8_t)((((col >> (8 * s)) & 255) * A + q[s] * n + 127) / 255); q[3] = (uint8_t)((255 * A + q[3] * n + 127) / 255); }
+}
 // Luna: el circulo (x, y, r) menos el circulo (x2, y2, r2)
 inline void rasterMoon(const Canvas& c, float x, float y, float r, float x2, float y2, float r2, uint32_t col) {
     int a = std::max(c.cl, (int)floorf(x - r - 1)), b = std::min(c.cr, (int)ceilf(x + r + 1)), t = std::max(c.ct, (int)floorf(y - r - 1)), e = std::min(c.cb, (int)ceilf(y + r + 1));

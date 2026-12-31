@@ -1,6 +1,6 @@
 """Genera los banners, las insignias y el logo en ingles (nombre normal) y en espanol (-es). Despues los fotografia con Chrome.
 Uso: python3 docs/diseno/generar.py   (necesita google-chrome)"""
-import os, subprocess
+import math, os, random, subprocess
 D = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.dirname(D); n = 0
 
 def mascota(animo="feliz", cuerpo=False):
@@ -25,65 +25,59 @@ def mascota(animo="feliz", cuerpo=False):
 PATA = '<svg viewBox="0 0 120 100"><path d="M10 100 V52 Q10 6 60 6 Q110 6 110 52 V70 Q110 96 84 96 H36 Q10 96 10 70z" fill="#d92b33"/><path d="M42 66 V92 M78 66 V92" stroke="#9c1622" stroke-width="7" stroke-linecap="round"/><path d="M28 34 Q40 18 62 18" fill="none" stroke="#ff9f92" stroke-width="8" stroke-linecap="round"/></svg>'
 CSS = "".join(f"@font-face{{font-family:F;font-weight:{w};src:url(figtree-latin-{w}-normal.woff2)}}" for w in (400, 600, 800)) + "*{box-sizing:border-box;margin:0}body{font-family:F;overflow:hidden;position:relative}"
 
+PAL = {      # cielo, horizonte, astro y cerros de lejos a cerca
+    "brasa": ("#0b0606", "#6b2a1c", "#f0764a", ("#45190f", "#2b100c", "#180a08", "#0b0505")), "agua": ("#04080a", "#1a4650", "#d5e6e2", ("#12353f", "#0c252d", "#07161c", "#03090c")),
+    "ocre": ("#080604", "#6a4a1c", "#f5cd77", ("#46300f", "#2c1e0b", "#191107", "#0a0703")), "ciruela": ("#07060b", "#46305a", "#e3bdd0", ("#2f1f40", "#1f142b", "#120c1a", "#08060c"))}
+def escena(p, w, h, ax=.62, ay=.44, ar=.085, seed=3, liso=False):
+    """Cerros de noche con una sola luz. Es el fondo que se ve a traves de Cristal. liso: cielo de un tono, para que el GIF no haga rayas"""
+    global n; n += 1; a, b, c, cer = PAL[p]; a = "#" + "".join(f"{round(int(a[i:i+2], 16) * .15 + int(b[i:i+2], 16) * .85):02x}" for i in (1, 3, 5)) if liso else a; b = a if liso else b; R = random.Random(seed); o = ""
+    for k, col in enumerate(cer):
+        f = [(R.uniform(.6, 1.5) * (1.3 + k * .5), R.uniform(0, 6.3), R.uniform(.4, 1)) for _ in range(4)]; base = h * (.60 + .105 * k); amp = h * (.115 - .016 * k)
+        o += f'<path d="M0 {h} ' + " ".join(f"L{x} {base - amp * sum(m * math.sin(q * x / w * 6.3 + e) for q, e, m in f) / 2:.1f}" for x in range(0, w + 9, 8)) + f' L{w} {h}z" fill="{col}"/>'
+    return f'<svg class="esc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" preserveAspectRatio="none"><defs><linearGradient id="e{n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset=".72" stop-color="{b}"/></linearGradient></defs><path d="M0 0h{w}v{h}H0z" fill="url(#e{n})"/><circle cx="{w * ax:.0f}" cy="{h * ay:.0f}" r="{w * ar:.0f}" fill="{c}"/>{o}</svg>'
+BASE = CSS + """body{background:#0a0807;color:#fff1dc}.esc{position:absolute;inset:0;width:100%;height:100%}.w{position:absolute;aspect-ratio:1500/1119;border-radius:16px;overflow:hidden;border:1px solid #ffffff2e;-webkit-backdrop-filter:blur(15px) brightness(1.35) saturate(1.15);backdrop-filter:blur(15px) brightness(1.35) saturate(1.15);box-shadow:0 30px 70px #0009}.w img{width:100%;height:100%;display:block}
+.m{position:absolute}.m svg,.q svg{display:block;width:100%}.q{position:absolute}h2{font:800 92px/.94 F;letter-spacing:-.045em}p{font:400 30px/1.4 F;color:#e2d5c3}.r{width:64px;height:7px;border-radius:4px;background:#ff3b2f}"""
+def pag(css, body): return f'<!doctype html><meta charset="utf-8"><title>Moni Quick</title><style>{BASE}{css}</style>{body}'
+
 def paginas(X, S):
-    banner = f'''<!doctype html><meta charset="utf-8"><title>Moni Quick</title><style>{CSS}
-body{{width:1600px;height:820px;background:#ffc9bb;color:#1f0d10}}
-.p{{position:absolute;inset:0;background:radial-gradient(#ff8f7d 3.2px,transparent 3.6px) 0 0/26px 26px;-webkit-mask:linear-gradient(200deg,#000,transparent 52%)}}
-.v{{position:absolute;left:70px;top:372px;width:850px;transform:rotate(-3deg);border-radius:22px;box-shadow:0 0 0 10px #17181c,0 40px 70px -18px #7a1a24b0;height:640px;overflow:hidden;background:#000}}.v img{{width:100%;display:block}}
-.m{{position:absolute;left:282px;top:12px;width:420px;transform:rotate(-3deg)}}.m svg,.q svg{{display:block;width:100%}}
-.q{{position:absolute;width:84px;transform:rotate(-3deg)}}
-.t{{position:absolute;left:986px;top:196px}}h1{{font:800 172px/.86 F;letter-spacing:-.05em}}h1 i{{font-style:normal;color:#e0262f}}
-.s{{margin-top:34px;font:600 35px/1.25 F;letter-spacing:-.01em;color:#4a1c21}}
-.b{{display:inline-block;margin-top:34px;background:#1f0d10;color:#ffc9bb;font:800 34px/1 F;padding:15px 24px 17px;border-radius:18px}}
-</style><div class="p"></div><div class="m">{mascota("feliz", True)}</div><div class="v"><img src="../monitores{S}.png"></div><div class="q" style="left:296px;top:326px">{PATA}</div><div class="q" style="left:596px;top:310px">{PATA}</div>
-<div class="t"><h1>Moni<br><i>Quick</i></h1><p class="s">{X["lema"]}</p><span class="b">2.4 beta</span></div>'''
-
+    v = lambda f, st: f'<div class="w" style="{st}"><img src="cristal-{f}{S}.png"></div>'; patas = lambda x, y, d, t=66: "".join(f'<div class="q" style="left:{x + k * d}px;top:{y}px;width:{t}px">{PATA}</div>' for k in (0, 1))
+    banner = pag("body{width:1600px;height:820px}h1{font:800 132px/.88 F;letter-spacing:-.05em}.t{position:absolute;left:76px;top:120px;width:640px}.dos{margin-top:58px}.dos b{font:800 41px/1.1 F;letter-spacing:-.025em;display:block}.dos p{font-size:27px;margin:6px 0 28px;line-height:1.32}.v{font:600 25px/1 F;color:#e2d5c3}",
+        escena("brasa", 1600, 820, .93, .27, .062) + v("monitores", "left:850px;top:250px;width:900px") + f'<div class="m" style="left:1096px;top:166px;width:268px">{mascota("feliz", True)}</div>' + v("disenador", "left:690px;top:392px;width:830px") + patas(1118, 366, 158)
+        + f'<div class="t"><h1>Moni<br>Quick</h1><div class="r" style="margin-top:30px"></div><div class="dos"><b>{X["f1"]}</b><p>{X["f1t"]}</p><b>{X["f2"]}</b><p>{X["f2t"]}</p></div><span class="v">2.5 beta</span></div>')
+    cross = pag("body{width:1600px;height:800px}.t{position:absolute;left:1108px;top:150px;width:430px}.t p{margin-top:28px}.t h2{font-size:84px}", escena("agua", 1600, 800, .652, .15, .036, 8) + v("galeria", "left:70px;top:64px;width:970px;") + f'<div class="t"><h2>{X["cr"]}</h2><div class="r" style="margin-top:26px"></div><p>{X["cr_t"]}</p></div>')
+    monit = pag("body{width:1600px;height:800px}.t{position:absolute;left:76px;top:150px;width:470px}.t p{margin-top:28px}.t h2{font-size:84px}", escena("ocre", 1600, 800, .385, .47, .042, 5) + f'<div class="m" style="left:1180px;top:8px;width:250px">{mascota("foco", True)}</div>' + v("monitores", "left:590px;top:176px;width:940px") + patas(1204, 150, 142, 60) + f'<div class="t"><h2>{X["mo"]}</h2><div class="r" style="margin-top:26px"></div><p>{X["mo_t"]}</p></div>')
+    cruz = '<g stroke="#000" stroke-width="13" stroke-linecap="square"><path d="M288 164v18M288 226v18M248 204h18M310 204h18"/></g><g stroke="#2bff88" stroke-width="6" stroke-linecap="square"><path d="M288 164v18M288 226v18M248 204h18M310 204h18"/></g>'
+    nativo = pag("""body{width:1600px;height:800px}.t{position:absolute;left:76px;top:78px;width:760px}.t p{margin-top:24px;width:640px}.s{position:absolute;left:918px;top:120px;width:612px;height:404px;border-radius:22px;background:#0c0b0d;padding:14px;box-shadow:0 0 0 1px #ffffff24,0 0 120px #e3bdd026}.s>div{position:relative;height:100%;border-radius:10px;overflow:hidden}.s svg.z{position:absolute;inset:0;width:100%;height:100%}
+.c{position:absolute;left:1182px;top:524px;width:84px;height:92px;background:#0c0b0d}.f{position:absolute;left:1084px;top:612px;width:280px;height:18px;border-radius:9px;background:#17151a}.n{position:absolute;left:918px;top:690px;width:612px;text-align:center;font-size:25px}""",
+        escena("ciruela", 1600, 800, .06, .93, .001, 11) + v("nativo", "left:76px;top:468px;width:760px") + f'<div class="t"><h2>{X["nat"]}</h2><p>{X["nat_t"]}</p></div><div class="c"></div><div class="f"></div><div class="s"><div>{escena("ciruela", 584, 376, .72, .30, .075, 4)}<svg class="z" viewBox="0 0 576 408" preserveAspectRatio="xMidYMid slice">{cruz}</svg></div></div><div class="m" style="left:1326px;top:432px;width:214px">{mascota("feliz")}</div><p class="n">{X["nat_n"]}</p>')
     def modo(cls, animo, nombre, nits, txt): return f'<section class="{cls}"><div class="m">{mascota(animo)}</div><h2>{nombre}</h2><b>{nits} nits</b><p>{txt}</p></section>'
-    modos = f'''<!doctype html><meta charset="utf-8"><title>{X["modos"]}</title><style>{CSS}
-body{{width:1600px;height:630px;display:flex}}section{{flex:1;padding:44px 48px;position:relative}}.m{{width:330px;margin:0 auto 26px}}.m svg{{display:block;width:100%}}
-h2{{font:800 68px/1 F;letter-spacing:-.04em}}b{{font:800 30px/1 F;display:block;margin:12px 0 14px}}p{{font:400 28px/1.35 F}}
-.d{{background:#ffe08a;color:#3a2500}}.d b{{color:#a34b00}}.t{{background:#ffc9bb;color:#2b0f13}}.t b{{color:#c21f29}}.n{{background:#2a1230;color:#ffe9e0}}.n b{{color:#ffab6b}}
-</style>{modo("d", "feliz", *X["dia"])}{modo("t", "foco", *X["trabajo"])}{modo("n", "sueno", *X["noche"])}'''
-
-    TEMA = CSS + """body{width:1600px;height:800px}.w{position:absolute;width:1010px;height:753px;border-radius:20px;overflow:hidden}.w img{width:100%;display:block}
-.m{position:absolute}.m svg,.q svg{display:block;width:100%}.q{position:absolute;width:84px}.t{position:absolute;width:420px}h2{font:800 104px/.9 F;letter-spacing:-.05em}p{font:400 31px/1.35 F;margin-top:26px}"""
-    oled = f"""<!doctype html><meta charset="utf-8"><title>OLED</title><style>{TEMA}
-body{{background:#000;color:#fff}}.w{{left:76px;top:290px;border:1.5px solid #33363e}}.m{{left:640px;top:14px;width:330px}}.t{{left:1146px;top:290px}}h2 i{{font-style:normal;color:#ff3b2f}}p{{color:#c3c7cf}}
-</style><div class="m">{mascota("feliz", True)}</div><div class="w"><img src="ventana-oled{S}.png"></div><div class="q" style="left:652px;top:258px;width:72px">{PATA}</div><div class="q" style="left:884px;top:258px;width:72px">{PATA}</div><div class="t"><h2>{X["oled"]}</h2><p>{X["oled_t"]}</p></div>"""
-    cristal = f"""<!doctype html><meta charset="utf-8"><title>{X["cristal"]}</title><style>{TEMA}
-body{{background:linear-gradient(115deg,#ff7a45 0%,#ff4f6d 34%,#a03bd6 68%,#3157e8 100%);color:#fff}}
-.o{{position:absolute;border-radius:50%}}.w{{left:514px;top:70px;border:1.5px solid #ffffff4d;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 34px 80px -20px #1a0730b0}}.m{{left:300px;top:292px;width:520px;transform:rotate(-6deg)}}.t{{left:70px;top:84px;width:400px}}p{{font-weight:600}}
-</style><div class="o" style="left:1080px;top:-120px;width:420px;height:420px;background:#ffd15c"></div><div class="o" style="left:1220px;top:430px;width:560px;height:560px;background:#24c8e8"></div><div class="o" style="left:760px;top:-160px;width:300px;height:300px;background:#ff2f6e"></div>
-<div class="m">{mascota("feliz")}</div><div class="w"><img src="ventana-cristal{S}.png"></div><div class="t"><h2>{X["cristal"]}</h2><p>{X["cristal_t"]}</p></div>"""
-    nativo = f"""<!doctype html><meta charset="utf-8"><title>Crosshair</title><style>{CSS}
-body{{width:1600px;height:800px;background:#c91f2b;color:#ffe9e0}}h2{{font:800 100px/.92 F;letter-spacing:-.05em;color:#fff}}.t{{position:absolute;left:74px;top:70px;width:760px}}.t p{{font:600 32px/1.32 F;margin-top:26px;width:640px}}
-.w{{position:absolute;left:74px;top:520px;width:800px;height:420px;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 0 8px #17181c}}.w img{{position:absolute;left:-6px;top:-58px;width:1260px}}
-.s{{position:absolute;left:918px;top:150px;width:612px;height:404px;border-radius:26px;background:#17181c;padding:18px}}.s div{{height:100%;border-radius:12px;overflow:hidden}}.s svg{{display:block;width:100%;height:100%}}
-.c{{position:absolute;left:1174px;top:554px;width:100px;height:84px;background:#101114}}.f{{position:absolute;left:1064px;top:634px;width:320px;height:26px;border-radius:13px;background:#17181c}}
-.m{{position:absolute;left:1312px;top:424px;width:250px}}.m svg{{display:block;width:100%}}.n{{position:absolute;left:918px;top:712px;width:612px;text-align:center;font:600 25px/1.3 F}}
-</style><div class="t"><h2>{X["nat"]}</h2><p>{X["nat_t"]}</p></div><div class="w"><img src="ventana-nativo{S}.png"></div>
-<div class="c"></div><div class="f"></div><div class="s"><div><svg viewBox="0 0 576 368" preserveAspectRatio="xMidYMid slice"><path d="M0 0h576v368H0z" fill="#ffb27a"/><circle cx="430" cy="96" r="44" fill="#ffe9e0"/><path d="M0 220 L96 128 L170 196 L268 96 L392 214 L470 150 L576 232 V368 H0z" fill="#8a2742"/><path d="M0 262 Q150 214 300 260 T576 256 V368 H0z" fill="#3a1230"/>
-<g stroke="#0b0b0d" stroke-width="13" stroke-linecap="square"><path d="M288 144 v18 M288 206 v18 M248 184 h18 M310 184 h18"/></g><g stroke="#2bff88" stroke-width="6" stroke-linecap="square"><path d="M288 144 v18 M288 206 v18 M248 184 h18 M310 184 h18"/></g></svg></div></div>
-<div class="m">{mascota("feliz")}</div><p class="n">{X["nat_n"]}</p>"""
-
-    return (("banner", banner, 1600, 820), ("modos", modos, 1600, 630), ("tema-oled", oled, 1600, 800), ("tema-cristal", cristal, 1600, 800), ("crosshair-nativo", nativo, 1600, 800))
+    modos = pag("""body{width:1600px;height:630px;display:flex;gap:14px;background:#000;padding:14px}section{flex:1;padding:36px 42px;border-radius:6px}.m{position:static;width:300px;margin:0 auto 24px}h2{font-size:66px}b{font:800 28px/1 F;display:block;margin:12px 0 12px}p{font-size:26px;line-height:1.35;color:inherit;opacity:.86}
+.d{background:#fff1dc;color:#14100b}.t{background:#8f877b;color:#14100b}.n{background:#1f1c18;color:#fff1dc}""", modo("d", "feliz", *X["dia"]) + modo("t", "foco", *X["trabajo"]) + modo("n", "sueno", *X["noche"]))
+    temas = pag("""body{width:1600px;height:860px;background:#000}.esc{clip-path:inset(0 0 0 50%)}.w{left:290px;top:44px;width:1020px;box-shadow:none}.a{clip-path:inset(-2px 50% -2px -2px);background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:#3a352f}.b{clip-path:inset(-2px -2px -2px 50%)}.x{position:absolute;left:799px;top:0;width:2px;height:100%;background:#fff1dc}h3{position:absolute;top:360px;font:800 46px/.98 F;letter-spacing:-.04em;width:220px}h3 p{font:400 21px/1.38 F;letter-spacing:0;margin-top:16px}""",
+        escena("agua", 1600, 860, .90, .20, .055, 6) + f'<div class="w b"><img src="cristal-monitores{S}.png"></div><div class="w a"><img src="cristal-oled{S}.png"></div><div class="x"></div><h3 style="left:48px">{X["oled"]}<p>{X["oled_t"]}</p></h3><h3 style="left:1346px">{X["cristal"]}<p>{X["cristal_t"]}</p></h3>')
+    out = [("banner", banner, 1600, 820), ("crosshair-app", cross, 1600, 800), ("monitores-app", monit, 1600, 800), ("crosshair-nativo", nativo, 1600, 800), ("modos", modos, 1600, 630), ("temas", temas, 1600, 860)]
+    for nom, f, p, sd in (("crosshair", "disenador", "brasa", 14), ("galeria", "galeria", "ciruela", 9), ("monitores", "monitores", "ocre", 5), ("ajustes", "ajustes", "agua", 2)): out.append((nom, pag("body{width:1400px;height:1060px}", escena(p, 1400, 1060, .86, .10, .06, sd) + v(f, "left:50px;top:45px;width:1300px")), 1400, 1060))
+    if not S: out.append(("social", pag("body{width:1280px;height:640px}h1{font:800 104px/.88 F;letter-spacing:-.05em}.t{position:absolute;left:64px;top:92px;width:520px}.t b{display:block;font:800 34px/1.25 F;letter-spacing:-.02em}", escena("brasa", 1280, 640, .93, .24, .06) + v("monitores", "left:690px;top:206px;width:720px") + f'<div class="m" style="left:856px;top:118px;width:220px">{mascota("feliz", True)}</div>' + v("disenador", "left:540px;top:304px;width:660px") + patas(876, 282, 128, 54) + f'<div class="t"><h1>Moni<br>Quick</h1><div class="r" style="margin:24px 0 30px"></div><b>Your crosshair.<br>All your monitors.</b><p style="font-size:25px;margin-top:18px;width:420px">Free for Windows.</p></div>'), 1280, 640))
+    return out
 
 TEXTOS = {
-    "": dict(lema="All your monitors,<br>in a single app.", modos="Modes", dia=("Day", 200, "Bright, with neutral color."), trabajo=("Work", 120, "Easy on the eyes for hours of reading."), noche=("Night", 50, "Dim and warm, with less blue light."),
-        oled="OLED<br><i>Black</i>", oled_t="A pure black background for OLED screens and dark rooms.", cristal="Glass", cristal_t="See-through, with your wallpaper blurred behind it. You choose how much shows.",
+    "": dict(f1="Your crosshair", f1t="Pick one, design it or paste<br>a Valorant or CS2 code.", f2="Your monitors", f2t="Brightness, color, input and<br>more. All of them at once.", modos="Modes", dia=("Day", 200, "Bright, with neutral color."), trabajo=("Work", 120, "Easy on the eyes for hours of reading."), noche=("Night", 50, "Dim and warm, with less blue light."),
+        cr="A crosshair for every weapon.", cr_t="45 ready to use, a designer with layers, and Valorant and CS2 codes.", mo="Every monitor, not just one.", mo_t="Each screen lights up with its real brightness. Drag it to change it.",
+        oled="OLED Black", oled_t="Pure black for OLED screens and dark rooms.", cristal="Glass", cristal_t="See-through, with your wallpaper blurred behind.",
         nat="The crosshair lives in your monitor.", nat_t="Pick its style and position from your PC. Close Moni Quick and it stays there.", nat_n="For ASUS ROG monitors with a built-in crosshair",
-        ins=(("b-version", "tag", "version", "2.4.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 and 11"), ("b-peso", "peso", "one .exe", "0.9 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "not used")), kofi="Buy me a coffee", kofi_a="Buy me a coffee on Ko-fi"),
-    "-es": dict(lema="Todos tus monitores,<br>desde un solo programa.", modos="Modos", dia=("Día", 200, "Brillante y con el color neutro."), trabajo=("Trabajo", 120, "Cómodo para pasar horas leyendo."), noche=("Noche", 50, "Tenue y cálido, menos luz azul."),
-        oled="Negro<br><i>OLED</i>", oled_t="Fondo negro puro, para pantallas OLED y cuartos oscuros.", cristal="Cristal", cristal_t="Transparente, con tu fondo desenfocado detrás. Tú eliges cuánto se ve.",
-        nat="El crosshair vive<br>en tu propio<br>monitor.", nat_t="Elige su estilo y su posición desde la PC. Cierras Moni Quick y sigue ahí.", nat_n="Para monitores ASUS ROG con crosshair integrado",
-        ins=(("b-version", "tag", "versión", "2.4.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 y 11"), ("b-peso", "peso", "un .exe", "0.9 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "no usa")), kofi="Invítame un café", kofi_a="Invítame un café en Ko-fi")}
+        ins=(("b-version", "tag", "version", "2.5.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 and 11"), ("b-peso", "peso", "one .exe", "1 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "not used")), kofi="Buy me a coffee", kofi_a="Buy me a coffee on Ko-fi"),
+    "-es": dict(f1="Tu crosshair", f1t="Elige uno, diséñalo o pega<br>un código de Valorant o CS2.", f2="Tus monitores", f2t="Brillo, color, entrada y más.<br>Todos a la vez.", modos="Modos", dia=("Día", 200, "Brillante y con el color neutro."), trabajo=("Trabajo", 120, "Cómodo para pasar horas leyendo."), noche=("Noche", 50, "Tenue y cálido, menos luz azul."),
+        cr="Una mira para cada arma.", cr_t="45 listas para usar, un diseñador con capas y códigos de Valorant y CS2.", mo="Todos tus monitores, no solo uno.", mo_t="Cada pantalla se enciende con su brillo real. Arrástrala para cambiarlo.",
+        oled="Negro OLED", oled_t="Negro puro, para pantallas OLED y cuartos oscuros.", cristal="Cristal", cristal_t="Transparente, con tu fondo desenfocado detrás.",
+        nat="El crosshair vive en tu propio monitor.", nat_t="Elige su estilo y su posición desde la PC. Cierras Moni Quick y sigue ahí.", nat_n="Para monitores ASUS ROG con crosshair integrado",
+        ins=(("b-version", "tag", "versión", "2.5.0 beta", "#c21f29"), ("b-windows", "win", "Windows", "10 y 11"), ("b-peso", "peso", "un .exe", "1 MB"), ("b-codigo", "cod", "C++", "17"), ("b-red", "red", "internet", "no usa")), kofi="Invítame un café", kofi_a="Invítame un café en Ko-fi")}
 
 ICO = {"win": '<path d="M9 9h5v5H9zM15 9h5v5h-5zM9 15h5v5H9zM15 15h5v5h-5z" fill="#fff"/>', "tag": '<path d="M9 9h6l6 6-6 6-6-6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.2" fill="#fff"/>',
        "peso": '<path d="M14.500 8v9m-4-3.500 4 4 4-4M9 21h11" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>', "cod": '<path d="M12 10l-4 4.500 4 4.500M17 10l4 4.500-4 4.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
        "red": '<path d="M9 15a5.500 5.500 0 0 1 11 0M11.500 18a3 3 0 0 1 6 0M8 9l13 12" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>'}
-def insignia(f, ic, a, b, col="#3a2328"):
+def insignia(f, ic, a, b, col="#33291f"):
     wa, wb = 30 + round(sum({"W":13,"w":10,"C":10,"+":9,"i":4,"l":4,"t":5.500,".":4,"r":5.500," ":4}.get(c, 8) for c in a)) + 11, round(len(b) * 7.4) + 22; F = 'font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#fff"'
-    open(f"{DOC}/{f}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{wa + wb}" height="30" role="img" aria-label="{a}: {b}"><clipPath id="c"><rect width="{wa + wb}" height="30" rx="8"/></clipPath><g clip-path="url(#c)"><path d="M0 0h{wa}v30H0z" fill="#1f1417"/><path d="M{wa} 0h{wb}v30h-{wb}z" fill="{col}"/></g>{ICO[ic]}<text x="30" y="19.500" {F}>{a}</text><text x="{wa + wb / 2}" y="19.500" text-anchor="middle" {F}>{b}</text></svg>')
+    open(f"{DOC}/{f}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{wa + wb}" height="30" role="img" aria-label="{a}: {b}"><clipPath id="c"><rect width="{wa + wb}" height="30" rx="8"/></clipPath><g clip-path="url(#c)"><path d="M0 0h{wa}v30H0z" fill="#14100b"/><path d="M{wa} 0h{wb}v30h-{wb}z" fill="{col}"/></g>{ICO[ic]}<text x="30" y="19.500" {F}>{a}</text><text x="{wa + wb / 2}" y="19.500" text-anchor="middle" {F}>{b}</text></svg>')
 
 if __name__ == "__main__":
     open(f"{DOC}/logo.svg", "w").write(mascota("feliz"))

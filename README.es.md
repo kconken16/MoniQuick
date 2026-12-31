@@ -2,12 +2,13 @@
 
 [English](README.md) · **Español**
 
-<img src="docs/banner-es.png" alt="Moni Quick 2.4 beta. Todos tus monitores, desde un solo programa." width="100%">
+<img src="docs/banner-es.png" alt="Moni Quick 2.5 beta. Tu crosshair y todos tus monitores, en un solo programa." width="100%">
 
-**Brillo, color, resolución, crosshair y entrada de video de todos tus monitores en un solo programa.**<br>
-Funciona con monitores de cualquier marca que admitan DDC/CI. Un único `.exe` para Windows, sin instalar nada.
+**Un crosshair a tu medida y el control de todos tus monitores.**<br>
+¿Solo lo quieres para el crosshair? Úsalo para eso. También ajusta el brillo, el color y la entrada de cada monitor que tengas.<br>
+Un único `.exe` para Windows, sin instalar nada.
 
-<img src="docs/b-version-es.svg" alt="versión 2.4.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 0.9 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="no usa internet">
+<img src="docs/b-version-es.svg" alt="versión 2.5.0 beta"> <img src="docs/b-windows-es.svg" alt="Windows 10 y 11"> <img src="docs/b-peso-es.svg" alt="un .exe de 1 MB"> <img src="docs/b-codigo-es.svg" alt="C++17"> <img src="docs/b-red-es.svg" alt="no usa internet">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi-es.svg" alt="Invítame un café en Ko-fi" height="40"></a>
 
@@ -31,6 +32,25 @@ No hace falta instalar nada. Solo descárgalo y ábrelo:
 > [!TIP]
 > ¿Un monitor no responde? Activa **DDC/CI** en su menú y pulsa Reintentar. Algunas TV, docks y adaptadores no lo permiten. ¿Sigue igual? [Repórtalo desde el programa](#tu-monitor-no-responde-repórtalo).
 
+## Tu crosshair
+<img src="docs/crosshair-app-es.png" alt="Una mira para cada arma. 45 listas para usar, un diseñador con capas y códigos de Valorant y CS2." width="100%">
+
+- **Elige uno.** 45 miras por uso: precisión, escopeta, puntos, círculos y divertidas. Un clic y ya está puesta.
+- **Diséñalo.** Capas de líneas, puntos, círculos, esquinas, dibujo a mano o tu propia imagen. Arrástralas en la cuadrícula para cambiarlas.
+- **Pega un código.** Lee códigos de Valorant y CS2, como los que publican los jugadores profesionales. También puedes compartir el tuyo como código de Moni Quick.
+
+> [!NOTE]
+> Este crosshair lo dibuja el programa: déjalo abierto y usa el juego en ventana sin bordes. Los códigos de CS2 pueden verse un poco distintos que en el juego.
+
+## Tus monitores
+<img src="docs/monitores-app-es.png" alt="Todos tus monitores, no solo uno. Cada pantalla se enciende con su brillo real. Arrástrala para cambiarlo." width="100%">
+
+- **Todos a la vez o uno por uno.** Brillo, contraste, color, resolución, frecuencia y entrada de video.
+- **De cualquier marca.** Funciona con monitores que admitan DDC/CI y muestra solo lo que cada uno permite.
+
+> [!TIP]
+> Arrastra las pestañas de arriba para elegir el orden. Pon **Crosshair** primero y el programa abre ahí.
+
 ## De tu PC a tu consola en un clic
 <img src="docs/consola-es.gif" alt="De tu PC a tu consola en un clic. Cambia entre HDMI, DisplayPort y USB-C desde Moni Quick." width="100%">
 
@@ -49,29 +69,33 @@ De lo mejor que tiene Moni Quick: cambia el crosshair **nativo**, el que dibuja 
 
 - **Se queda puesto.** Cierra el programa y sigue ahí, en cualquier juego o consola.
 - **Se puede modificar.** Eliges entre 6 estilos y lo mueves de sitio. También el temporizador y el contador de FPS.
-- **¿Tu monitor no trae uno?** Usa el crosshair en pantalla: forma, color y tamaño a tu gusto. Ese necesita el programa abierto.
+- **¿Tu monitor no trae uno?** Usa el crosshair en pantalla: elige uno de la galería o diseña el tuyo. Ese necesita el programa abierto.
 
 > [!NOTE]
 > El nativo es para monitores ASUS ROG que ya traen crosshair. Probado en el XG249CM. La forma, el tamaño y el color de cada estilo los fija ASUS.
 
 ## Un vistazo
-<img src="docs/monitores-es.png" alt="Tres monitores con su brillo, contraste, resolución, imagen y color" width="100%">
-
 <table>
 <tr>
-<td width="50%"><img src="docs/crosshair-es.png" alt="Editor del crosshair en pantalla"></td>
+<td width="50%"><img src="docs/galeria-es.png" alt="Galería de crosshairs"></td>
+<td width="50%"><img src="docs/crosshair-es.png" alt="Diseñador de crosshair con capas"></td>
+</tr>
+<tr>
+<td align="center">Galería</td>
+<td align="center">Diseñador</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/monitores-es.png" alt="Tres monitores con su brillo, contraste, resolución, imagen y color"></td>
 <td width="50%"><img src="docs/ajustes-es.png" alt="Ajustes de apariencia, comportamiento, modos y atajos"></td>
 </tr>
 <tr>
-<td align="center">Crosshair a tu medida</td>
+<td align="center">Monitores</td>
 <td align="center">Ajustes, modos y atajos</td>
 </tr>
 </table>
 
 ## Dos temas
-<img src="docs/tema-oled-es.png" alt="Tema Negro OLED con la mascota de Moni Quick" width="100%">
-
-<img src="docs/tema-cristal-es.png" alt="Tema Cristal, transparente, con el fondo desenfocado" width="100%">
+<img src="docs/temas-es.png" alt="La misma ventana en Negro OLED y en Cristal" width="100%">
 
 Los dos aceptan el color que quieras, y en Cristal también eliges la transparencia.
 
@@ -89,7 +113,9 @@ Un clic y todos los monitores cambian. Moni Quick calcula el valor de cada panel
 | **Perfiles** | Guarda tus valores con nombre y aplícalos con un atajo |
 | **Pantalla** | Resolución y frecuencia por monitor. Si no confirmas en 15 segundos, vuelve sola |
 | **Entrada de video** | Cambia entre HDMI, DisplayPort, USB-C o VGA, en un monitor o en todos a la vez |
-| **Crosshair** | Forma, color, tamaño y posición, o tu propia imagen |
+| **Galería de crosshairs** | 45 miras por uso: precisión, escopeta, puntos, círculos y divertidas |
+| **Diseñador de crosshair** | Capas de líneas, puntos, círculos, esquinas, dibujo a mano o tu propia imagen |
+| **Códigos de crosshair** | Pega códigos de Valorant y CS2, o comparte el tuyo con otro usuario de Moni Quick |
 | **Idiomas** | Inglés y español. Se cambia en Ajustes |
 | **Portátiles** | También controla el brillo de la pantalla integrada |
 | **Apariencia** | Negro OLED o Cristal, con el color que quieras |
