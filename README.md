@@ -40,7 +40,7 @@ No installation needed. Just download it and open it:
 - **Paste a code.** It reads Valorant and CS2 codes, like the ones pro players share. You can also share yours as a Moni Quick code.
 
 > [!NOTE]
-> The app draws this crosshair, so keep it open and run your game in borderless window. CS2 codes may look slightly different from the game.
+> **Run your game in borderless window.** In fullscreen this crosshair won't show. The app draws it, so keep it open. CS2 codes may look slightly different from the game.
 
 ## Your monitors
 <img src="docs/monitores-app.png" alt="Every monitor, not just one. Each screen lights up with its real brightness. Drag it to change it." width="100%">
@@ -86,11 +86,19 @@ One of the best things in Moni Quick: it changes the **native** crosshair, the o
 </tr>
 <tr>
 <td width="50%"><img src="docs/monitores.png" alt="Three monitors with their brightness, contrast, resolution, picture and color"></td>
-<td width="50%"><img src="docs/ajustes.png" alt="Appearance, behavior, mode and shortcut settings"></td>
+<td width="50%"><img src="docs/ajustes.png" alt="About: the app, its version and updates"></td>
 </tr>
 <tr>
 <td align="center">Monitors</td>
-<td align="center">Settings, modes and shortcuts</td>
+<td align="center">About and updates</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/apariencia.png" alt="Theme, color, language and size"></td>
+<td width="50%"><img src="docs/modos-app.png" alt="Day, Work and Night modes with their light and warmth"></td>
+</tr>
+<tr>
+<td align="center">Appearance</td>
+<td align="center">Modes</td>
 </tr>
 </table>
 
@@ -176,7 +184,7 @@ No, they are approximate. To fine-tune them, type your panel's peak in the monit
 Codes your monitor lists and nobody documents. They are hidden by default. Use them at your own risk.
 
 **Does it use the internet?**
-Only to check GitHub for a new version and download it when you say so. It sends none of your data. You can turn it off in **Settings**.
+Only to check GitHub for a new version and download it when you say so. It sends none of your data. You can turn it off in **Settings → About**.
 
 **Where is my data stored?**
 In `%APPDATA%\MoniQuick`, on your PC.

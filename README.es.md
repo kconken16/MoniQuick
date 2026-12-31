@@ -40,7 +40,7 @@ No hace falta instalar nada. Solo descárgalo y ábrelo:
 - **Pega un código.** Lee códigos de Valorant y CS2, como los que publican los jugadores profesionales. También puedes compartir el tuyo como código de Moni Quick.
 
 > [!NOTE]
-> Este crosshair lo dibuja el programa: déjalo abierto y usa el juego en ventana sin bordes. Los códigos de CS2 pueden verse un poco distintos que en el juego.
+> **Pon el juego en ventana sin bordes (borderless).** En pantalla completa esta mira no se ve. La dibuja el programa, así que déjalo abierto. Los códigos de CS2 pueden verse un poco distintos que en el juego.
 
 ## Tus monitores
 <img src="docs/monitores-app-es.png" alt="Todos tus monitores, no solo uno. Cada pantalla se enciende con su brillo real. Arrástrala para cambiarlo." width="100%">
@@ -86,11 +86,19 @@ De lo mejor que tiene Moni Quick: cambia el crosshair **nativo**, el que dibuja 
 </tr>
 <tr>
 <td width="50%"><img src="docs/monitores-es.png" alt="Tres monitores con su brillo, contraste, resolución, imagen y color"></td>
-<td width="50%"><img src="docs/ajustes-es.png" alt="Ajustes de apariencia, comportamiento, modos y atajos"></td>
+<td width="50%"><img src="docs/ajustes-es.png" alt="Acerca de: el programa, su versión y las actualizaciones"></td>
 </tr>
 <tr>
 <td align="center">Monitores</td>
-<td align="center">Ajustes, modos y atajos</td>
+<td align="center">Acerca de y actualizaciones</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/apariencia-es.png" alt="Tema, color, idioma y tamaño"></td>
+<td width="50%"><img src="docs/modos-app-es.png" alt="Modos Día, Trabajo y Noche con su luz y calidez"></td>
+</tr>
+<tr>
+<td align="center">Apariencia</td>
+<td align="center">Modos</td>
 </tr>
 </table>
 
@@ -176,7 +184,7 @@ No, son aproximados. Para afinarlos, escribe el máximo de tu panel en el menú 
 Códigos que tu monitor declara y nadie documenta. Vienen ocultas. Úsalas bajo tu responsabilidad.
 
 **¿Usa internet?**
-Solo para ver en GitHub si hay una versión nueva y descargarla cuando lo pides. No envía datos tuyos. Puedes apagarlo en **Ajustes**.
+Solo para ver en GitHub si hay una versión nueva y descargarla cuando lo pides. No envía datos tuyos. Puedes apagarlo en **Ajustes → Acerca de**.
 
 **¿Dónde guarda mis datos?**
 En `%APPDATA%\MoniQuick`, en tu PC.
